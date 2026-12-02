@@ -5,6 +5,7 @@ Generated with a deterministic stub model — not real model quality
 - Embedder: **all-MiniLM-L6-v2**; reranker: **ms-marco-MiniLM-L-6-v2**
 - 63 queries; parameters tuned on 32 dev queries (even positions); tables report the 31 held-out queries and all 63.
 - LLM: **deterministic stub** (rule-based rewrite / paraphrase, see `stubs.py`). Real HyDE needs an LLM to write the hypothetical passage; these numbers only show the plumbing.
+- Baseline note: `multi-query + dedup` retrieves with **hybrid** (`alpha=0.5`) per paraphrase before RRF deduplication, whereas the table baseline row is **dense-only** (so its delta conflates hybrid retrieval with query expansion; compare against hybrid rows in `recall_uplift.md` as well).
 
 ## HyDE / multi-query: held-out (31 queries)
 

@@ -3,20 +3,21 @@
 - Embedder: **all-MiniLM-L6-v2** (dim 384)
 - Corpus: 710 chunks (800 chars / 100 overlap) from 78 documents; 63 labeled queries (32 dev / 31 held-out; see docs/corpus.md)
 - Recall@k = 1 if any relevant chunk is in the top k (each query has >=1 answer chunk); MRR over the first relevant chunk.
+- Timing: query embeddings are pre-encoded (warmed in `Index.dense_scores`) before timing all rows so `ms/query` reflects retrieval/scoring uniformly without charging the first dense row for one-time query encoding.
 
 ## Methods
 
 | method | recall@1 | recall@3 | recall@5 | recall@10 | mrr | ms/query |
 |---|---|---|---|---|---|---|
-| dense | 0.6032 | 0.8730 | 0.9206 | 0.9524 | 0.7310 | 107.7374 |
-| bm25 | 0.5397 | 0.7619 | 0.7937 | 0.8571 | 0.6522 | 2.2148 |
-| hybrid (alpha=0.5) | 0.6825 | 0.9048 | 0.9206 | 0.9524 | 0.7976 | 2.6281 |
-| hybrid RRF | 0.6032 | 0.8889 | 0.9524 | 0.9683 | 0.7523 | 3.4593 |
-| dense + dept filter | 0.7460 | 0.9365 | 0.9683 | 0.9683 | 0.8352 | 1.6110 |
-| hybrid + dept filter | 0.8730 | 0.9683 | 0.9841 | 0.9841 | 0.9185 | 4.8973 |
-| hybrid top30 -> rerank (ms-marco-MiniLM-L-6-v2) | 0.7937 | 0.9365 | 1.0000 | 1.0000 | 0.8767 | 5644.6826 |
+| dense | 0.6032 | 0.8730 | 0.9206 | 0.9524 | 0.7310 | 0.4768 |
+| bm25 | 0.5397 | 0.7619 | 0.7937 | 0.8571 | 0.6522 | 2.6079 |
+| hybrid (alpha=0.5) | 0.6825 | 0.9048 | 0.9206 | 0.9524 | 0.7976 | 3.8077 |
+| hybrid RRF | 0.6032 | 0.8889 | 0.9524 | 0.9683 | 0.7523 | 4.4343 |
+| dense + dept filter (oracle) | 0.7460 | 0.9365 | 0.9683 | 0.9683 | 0.8352 | 2.5746 |
+| hybrid + dept filter (oracle) | 0.8730 | 0.9683 | 0.9841 | 0.9841 | 0.9185 | 5.6677 |
+| hybrid top30 -> rerank (ms-marco-MiniLM-L-6-v2) | 0.7937 | 0.9365 | 1.0000 | 1.0000 | 0.8767 | 2512.0759 |
 
-*Dept filter rows use the query's true department as an oracle metadata filter (an upper bound for what routing/filters can give).*
+*Dept filter (oracle) rows use each query's ground-truth department as an oracle metadata filter (an upper bound for what routing/filters can give).*
 
 ## Chunk size / overlap grid
 
@@ -33,4 +34,6 @@ Best hybrid config by recall@5 then MRR: size=800, overlap=0.
 
 ## Stored regression baseline
 
-`data/baselines.json` entry for all-MiniLM-L6-v2: recall@1=0.6032, recall@3=0.873, recall@5=0.9206, recall@10=0.9524, mrr=0.731
+`data/baselines.json` entry for all-MiniLM-L6-v2 (dense): recall@1=0.6032, recall@3=0.873, recall@5=0.9206, recall@10=0.9524, mrr=0.731
+
+`data/baselines.json` entry for all-MiniLM-L6-v2 (hybrid): recall@1=0.6825, recall@3=0.9048, recall@5=0.9206, recall@10=0.9524, mrr=0.7976

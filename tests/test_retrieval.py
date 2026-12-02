@@ -18,14 +18,17 @@ def test_query_labels_reproducible():
     assert build_queries() == load_queries()
 
 
-def test_metadata_filter_is_hard_constraint():
+@pytest.mark.parametrize("mode", ["dense", "bm25", "hybrid", "rrf"])
+def test_metadata_filter_is_hard_constraint(mode):
     idx, qs = build(800, 100)
-    for q in qs[:15]:
-        hits = idx.search(q["question"], 10, "hybrid", flt={"department": "lexical"})
+    for q in qs[:10]:
+        hits = idx.search(q["question"], 10, mode, flt={"department": "lexical"})
         assert hits and all(c.meta["department"] == "lexical" for c, _ in hits)
-    hits = idx.search("anything", 10, "dense", flt={"department": ["lexical", "tools"]})
-    assert {c.meta["department"] for c, _ in hits} <= {"lexical", "tools"}
-    assert idx.search("x", 5, "dense", flt={"department": "nonexistent"}) == []
+    hits = idx.search("anything", 10, mode, flt={"department": ["lexical", "tools"]})
+    assert hits and {c.meta["department"] for c, _ in hits} <= {"lexical", "tools"}
+    fn_hits = idx.search("anything", 10, mode, flt=lambda c: c.meta["department"] == "tools")
+    assert fn_hits and all(c.meta["department"] == "tools" for c, _ in fn_hits)
+    assert idx.search("x", 5, mode, flt={"department": "nonexistent"}) == []
 
 
 @pytest.mark.parametrize("mode", ["dense", "bm25", "hybrid", "rrf"])

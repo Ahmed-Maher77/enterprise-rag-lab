@@ -34,16 +34,19 @@ def exact_gt(xb, xq):
 
 
 def measure(index, xq, gt, label: dict) -> dict:
+    prev_threads = faiss.omp_get_max_threads()
     faiss.omp_set_num_threads(1)
-    index.search(xq[:5], K)  # warm-up
-    lat = []
-    found = np.empty_like(gt)
-    for i in range(len(xq)):
-        t0 = time.perf_counter()
-        found[i] = index.search(xq[i:i + 1], K)[1][0]
-        lat.append((time.perf_counter() - t0) * 1000)
-    rec = np.mean([len(set(found[i]) & set(gt[i])) / K for i in range(len(xq))])
-    faiss.omp_set_num_threads(faiss.omp_get_max_threads())
+    try:
+        index.search(xq[:5], K)  # warm-up
+        lat = []
+        found = np.empty_like(gt)
+        for i in range(len(xq)):
+            t0 = time.perf_counter()
+            found[i] = index.search(xq[i:i + 1], K)[1][0]
+            lat.append((time.perf_counter() - t0) * 1000)
+        rec = np.mean([len(set(found[i]) & set(gt[i])) / K for i in range(len(xq))])
+    finally:
+        faiss.omp_set_num_threads(prev_threads)
     return {**label, "recall@10": float(rec), "p95_ms": float(np.percentile(lat, 95)),
             "mean_ms": float(np.mean(lat)), "memory_MB": mem_bytes(index) / 1e6}
 
@@ -199,7 +202,7 @@ def run() -> dict:
     gt = exact_gt(xb, xq)
     real = sweep(xb, xq, gt, f"real corpus ({emb.name})")
     n_syn = 20_000 if fast_mode() else 200_000
-    n_syn_queries = 500 if fast_mode() else 100
+    n_syn_queries = 100 if fast_mode() else 500
     sb, sq = synthetic_vectors(n_syn, nq=n_syn_queries)
     syn = sweep(sb, sq, exact_gt(sb, sq), f"synthetic {n_syn}")
 

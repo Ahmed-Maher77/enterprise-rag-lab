@@ -6,7 +6,14 @@ from raglab.chunking import chunk_docs
 from raglab.corpus import Doc, load_corpus
 from raglab.embedders import get_embedder
 from raglab.exp_governance import RESTRICTED_DOCS, USERS, make_sources
-from raglab.governance import GovernedKB, SourceDoc, freshness_rate, sha256
+from raglab.governance import (
+    GovernedKB,
+    SourceDoc,
+    User,
+    freshness_breakdown,
+    freshness_rate,
+    sha256,
+)
 
 
 @pytest.fixture(scope="module")
@@ -95,9 +102,157 @@ def test_audit_log_records_every_retrieval(docs, tmp_path):
     log = tmp_path / "audit.jsonl"
     kb = fresh_kb(docs, log)
     hits = kb.search("what does the pass statement do", USERS["alice"], k=3)
-    kb.search("another query", USERS["carol"], k=3)
+    kb.search("debugger pdb", USERS["carol"], k=3)
+    kb.search("debugger pdb", USERS["bob"], k=3)
     lines = [json.loads(ln) for ln in log.read_text().splitlines()]
-    assert len(lines) == 2
+    assert len(lines) == 3
     rec = lines[0]
-    assert set(rec) >= {"query", "user", "chunk_ids", "scores", "timestamp"}
-    assert rec["user"] == "alice" and rec["chunk_ids"] == [c.chunk_id for c, _ in hits]
+    assert set(rec) >= {
+        "query",
+        "user",
+        "tenant",
+        "clearance",
+        "groups",
+        "filtered_out",
+        "chunk_ids",
+        "scores",
+        "timestamp",
+    }
+    assert rec["user"] == "alice"
+    assert rec["clearance"] == "internal"
+    assert rec["groups"] == ["eng"]
+    assert rec["filtered_out"] == 0
+    assert rec["chunk_ids"] == [c.chunk_id for c, _ in hits]
+    # carol (public, no groups) has restricted chunks in tenant-b filtered out; bob does not
+    assert lines[1]["clearance"] == "public" and lines[1]["groups"] == []
+    assert lines[1]["filtered_out"] > 0
+    assert lines[2]["clearance"] == "restricted" and lines[2]["groups"] == ["security"]
+    assert lines[2]["filtered_out"] == 0
+
+
+def test_reclassify_public_to_restricted_without_text_change(docs):
+    kb = fresh_kb(docs)
+    src = make_sources(docs)
+    idx = next(i for i, s in enumerate(src) if s.tenant == "tenant-b" and s.access_level == "public")
+    target = src[idx]
+    did = target.doc.doc_id
+    before_embedded = kb.stores["tenant-b"].embedded_total
+
+    # Public user carol can retrieve the doc initially
+    assert any(c.doc_id == did for c, _ in kb.search(target.doc.text[:200], USERS["carol"], k=20))
+
+    # Reclassify to restricted + security group with identical text
+    src[idx] = SourceDoc(
+        Doc(did, target.doc.text, target.doc.meta),
+        target.tenant,
+        access_level="restricted",
+        acl_groups=("security",),
+    )
+    assert kb.stores["tenant-b"].stale_docs([s for s in src if s.tenant == "tenant-b"]) == [did]
+    fb = freshness_breakdown(kb, src)
+    assert fb["hash_stale_count"] == 1
+    assert freshness_rate(kb, src) < 1.0
+
+    res = kb.ingest(src)
+    assert res["tenant-b"]["updated"] == [did]
+    assert res["tenant-b"]["embedded_chunks"] == 0
+    assert kb.stores["tenant-b"].embedded_total == before_embedded
+    assert kb.stores["tenant-b"].manifest[did]["version"] == 2
+    assert freshness_rate(kb, src) == 1.0
+
+    # Chunk metadata updated in place and public user can no longer retrieve it
+    chunks = [c for c in kb.stores["tenant-b"].chunks.values() if c.doc_id == did]
+    assert chunks and all(
+        c.meta["access_level"] == "restricted" and c.meta["acl_groups"] == ["security"]
+        for c in chunks
+    )
+    assert all(c.doc_id != did for c, _ in kb.search(target.doc.text[:200], USERS["carol"], k=50))
+    assert any(c.doc_id == did for c, _ in kb.search(target.doc.text[:200], USERS["bob"], k=10))
+
+    # Department metadata-only change also updates in place without re-embedding
+    src[idx] = SourceDoc(
+        Doc(did, target.doc.text, {**target.doc.meta, "department": "tools"}),
+        target.tenant,
+        access_level="restricted",
+        acl_groups=("security",),
+    )
+    res2 = kb.ingest(src)
+    assert res2["tenant-b"]["updated"] == [did]
+    assert res2["tenant-b"]["embedded_chunks"] == 0
+    assert kb.stores["tenant-b"].manifest[did]["version"] == 3
+
+
+def test_invalid_access_level_and_acl_rejected_at_ingest(docs):
+    kb = fresh_kb(docs)
+    base_src = make_sources(docs[:3])
+    bad_level = SourceDoc(Doc("bad-1", "text", {"department": "lexical"}), "tenant-a", "top-secret")
+    with pytest.raises(ValueError, match="access_level"):
+        kb.ingest([*base_src, bad_level])
+    assert "bad-1" not in kb.stores["tenant-a"].manifest
+
+    bad_acl_type = SourceDoc(
+        Doc("bad-2", "text", {"department": "lexical"}), "tenant-a", "public", "security"
+    )
+    with pytest.raises(TypeError, match="acl_groups"):
+        kb.ingest([bad_acl_type])
+
+    bad_acl_elem = SourceDoc(
+        Doc("bad-3", "text", {"department": "lexical"}), "tenant-a", "public", ("",)
+    )
+    with pytest.raises(ValueError, match="ACL group"):
+        kb.ingest([bad_acl_elem])
+
+    bad_tenant = SourceDoc(Doc("bad-4", "text", {"department": "lexical"}), "  ", "public")
+    with pytest.raises(ValueError, match="tenant"):
+        kb.ingest([bad_tenant])
+
+
+def test_renamed_doc_replaces_old_id(docs):
+    kb = fresh_kb(docs)
+    src = make_sources(docs)
+    old = src[0]
+    old_id = old.doc.doc_id
+    src[0] = SourceDoc(
+        Doc(f"{old_id}-renamed", old.doc.text, old.doc.meta),
+        old.tenant,
+        old.access_level,
+        old.acl_groups,
+    )
+    res = kb.ingest(src)
+    assert res[old.tenant]["deleted"] == [old_id]
+    assert res[old.tenant]["added"] == [f"{old_id}-renamed"]
+    assert old_id not in kb.stores[old.tenant].manifest
+    assert f"{old_id}-renamed" in kb.stores[old.tenant].manifest
+    assert all(c.doc_id != old_id for c in kb.stores[old.tenant].chunks.values())
+
+
+def test_doc_moved_between_tenants(docs):
+    kb = fresh_kb(docs)
+    src = make_sources(docs)
+    idx = next(i for i, s in enumerate(src) if s.tenant == "tenant-a")
+    moved = src[idx]
+    did = moved.doc.doc_id
+    src[idx] = SourceDoc(
+        Doc(did, moved.doc.text, moved.doc.meta),
+        "tenant-b",
+        moved.access_level,
+        moved.acl_groups,
+    )
+    res = kb.ingest(src)
+    assert res["tenant-a"]["deleted"] == [did]
+    assert res["tenant-b"]["added"] == [did]
+    assert all(c.doc_id != did for c, _ in kb.search(moved.doc.text[:200], USERS["alice"], k=50))
+    assert any(c.doc_id == did for c, _ in kb.search(moved.doc.text[:200], USERS["bob"], k=20))
+
+
+def test_unknown_tenant_search_returns_empty_and_audits(docs, tmp_path):
+    log = tmp_path / "audit.jsonl"
+    kb = fresh_kb(docs, log)
+    stranger = User("eve", "tenant-unknown", "restricted", frozenset({"security"}))
+    hits = kb.search("anything", stranger, k=5)
+    assert hits == []
+    lines = [json.loads(ln) for ln in log.read_text().splitlines()]
+    assert len(lines) == 1
+    assert lines[0]["tenant"] == "tenant-unknown"
+    assert lines[0]["filtered_out"] == 0
+    assert lines[0]["chunk_ids"] == []

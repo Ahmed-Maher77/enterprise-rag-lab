@@ -144,22 +144,72 @@ def parse_report_provenance(reports_dir: Path = REPORTS) -> dict:
         )
 
     eval_entry = next((e for e in entries if e["report"] == "rag_eval.md"), None)
+    faiss_entry = next((e for e in entries if e["report"] == "faiss_tuning.md"), None)
     primary_embedder = (
         str(eval_entry["embedder"])
         if eval_entry and eval_entry["embedder"] != "n/a"
         else embedder_txt
     )
+    faiss_real_embedder = (
+        str(faiss_entry["embedder"])
+        if faiss_entry and faiss_entry["embedder"] != "n/a"
+        else primary_embedder
+    )
+
+    rag_eval_path = reports_dir / "rag_eval.md"
+    query_count: int | None = None
+    if rag_eval_path.exists():
+        q_match = re.search(
+            r"(\d+)\s+labeled queries", rag_eval_path.read_text(encoding="utf-8")
+        )
+        if q_match:
+            query_count = int(q_match.group(1))
+
+    synthetic_vectors: int | None = None
+    faiss_md_path = reports_dir / "faiss_tuning.md"
+    if faiss_md_path.exists():
+        syn_match = re.search(
+            r"Synthetic:\s*(\d+)\s+", faiss_md_path.read_text(encoding="utf-8")
+        )
+        if syn_match:
+            synthetic_vectors = int(syn_match.group(1))
+    if synthetic_vectors is None:
+        syn_headers, syn_rows = read_csv_table("faiss_synthetic.csv", reports_dir)
+        if syn_rows and "n_vectors" in syn_headers:
+            idx_nv = syn_headers.index("n_vectors")
+            try:
+                synthetic_vectors = int(float(syn_rows[0][idx_nv]))
+            except (ValueError, IndexError):
+                synthetic_vectors = None
+
     return {
         "embedder_txt": embedder_txt,
         "primary_embedder": primary_embedder,
+        "faiss_real_embedder": faiss_real_embedder,
         "reranker": rerankers[0] if rerankers else "none",
+        "query_count": query_count,
+        "synthetic_vectors": synthetic_vectors,
         "reports": entries,
     }
+
+
+def _short_count(n: int | None) -> str:
+    if n is None:
+        return "synthetic"
+    if n >= 1000 and n % 1000 == 0:
+        return f"{n // 1000}k"
+    return f"{n:,}"
 
 
 def load_overview_markdown(reports_dir: Path = REPORTS) -> str:
     """Build the Overview tab Markdown from report headers and EMBEDDER.txt."""
     prov = parse_report_provenance(reports_dir)
+    q_desc = f"{prov['query_count']} labeled questions" if prov["query_count"] else "labeled questions"
+    syn_desc = (
+        f"{prov['synthetic_vectors']:,} synthetic vectors"
+        if prov["synthetic_vectors"]
+        else "synthetic vectors"
+    )
     lines = [
         "## What This Lab Measures",
         "",
@@ -174,7 +224,7 @@ def load_overview_markdown(reports_dir: Path = REPORTS) -> str:
         (
             "- **RAG retrieval:** dense, BM25, weighted hybrid, RRF, department metadata "
             "filtering, cross-encoder re-ranking, and chunk size/overlap grid search on "
-            "CPython 3.12 `pydoc_data.topics` (63 labeled questions)."
+            f"CPython 3.12 `pydoc_data.topics` ({q_desc})."
         ),
         (
             "- **Retrieval optimization:** dev-tuned fusion weights, parent-child chunking, "
@@ -183,7 +233,7 @@ def load_overview_markdown(reports_dir: Path = REPORTS) -> str:
         ),
         (
             "- **FAISS ANN tuning:** HNSW, IVF, PQ, and SQ recall-vs-latency-vs-memory sweeps "
-            "on both the real corpus and 200,000 synthetic vectors."
+            f"on both the real corpus and {syn_desc}."
         ),
         (
             "- **Knowledge-base governance:** content-hash incremental re-ingest, tenant and "
@@ -364,6 +414,13 @@ def build_app(
 ) -> gr.Blocks:
     """Construct the Gradio Blocks application without launching it."""
     selected_tab = default_tab if default_tab in VALID_TABS else "overview"
+    prov = parse_report_provenance(reports_dir)
+    syn_short = _short_count(prov["synthetic_vectors"])
+    rerank_label = (
+        f"Rerank top-30 with cross-encoder ({prov['reranker']})"
+        if prov["reranker"] != "none"
+        else "Rerank top-30 candidates"
+    )
     ret_md, grid_headers, grid_rows = load_retrieval_data(reports_dir)
     opt_real_md, opt_stub_md, ragas_stub_md = load_optimization_data(reports_dir)
     faiss_data = load_faiss_data(reports_dir)
@@ -408,12 +465,12 @@ def build_app(
                 with gr.Row():
                     gr.Image(
                         value=faiss_data["real_png"],
-                        label="Real Corpus Recall vs Latency (all-MiniLM-L6-v2)",
+                        label=f"Real Corpus Recall vs Latency ({prov['faiss_real_embedder']})",
                         interactive=False,
                     )
                     gr.Image(
                         value=faiss_data["synthetic_png"],
-                        label="Synthetic 200k Recall vs Latency",
+                        label=f"Synthetic {syn_short} Recall vs Latency",
                         interactive=False,
                     )
                 gr.Markdown("### Real Corpus Sweep (`faiss_real_corpus.csv`)")
@@ -423,7 +480,7 @@ def build_app(
                     interactive=False,
                     max_height=340,
                 )
-                gr.Markdown("### Synthetic 200k Sweep (`faiss_synthetic.csv`)")
+                gr.Markdown(f"### Synthetic {syn_short} Sweep (`faiss_synthetic.csv`)")
                 gr.Dataframe(
                     headers=faiss_data["synthetic_headers"],
                     value=faiss_data["synthetic_rows"],
@@ -473,7 +530,7 @@ def build_app(
                 with gr.Row():
                     rerank_cb = gr.Checkbox(
                         value=False,
-                        label="Rerank top-30 with cross-encoder (ms-marco-MiniLM-L-6-v2)",
+                        label=rerank_label,
                     )
                     search_btn = gr.Button("Search", variant="primary")
                 gr.Examples(

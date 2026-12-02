@@ -7,13 +7,17 @@ from raglab.embedders import get_embedder
 
 def test_report_loaders_return_non_empty_content():
     prov = dashboard.parse_report_provenance()
-    assert prov["primary_embedder"] == "all-MiniLM-L6-v2"
-    assert prov["reranker"] == "ms-marco-MiniLM-L-6-v2"
+    assert prov["primary_embedder"]
+    assert prov["reranker"]
     assert prov["embedder_txt"]
+    assert prov["query_count"] and prov["query_count"] > 0
+    assert prov["synthetic_vectors"] and prov["synthetic_vectors"] > 0
 
     overview = dashboard.load_overview_markdown()
-    assert "all-MiniLM-L6-v2" in overview
-    assert "ms-marco-MiniLM-L-6-v2" in overview
+    assert prov["primary_embedder"] in overview
+    assert prov["reranker"] in overview
+    assert f"{prov['query_count']} labeled questions" in overview
+    assert f"{prov['synthetic_vectors']:,} synthetic vectors" in overview
     assert "Deterministic stub" in overview
 
     ret_md, grid_headers, grid_rows = dashboard.load_retrieval_data()
@@ -39,6 +43,44 @@ def test_report_loaders_return_non_empty_content():
 
     gov_md = dashboard.load_governance_data()
     assert "Knowledge-base governance quality report" in gov_md
+
+
+def test_dashboard_reads_dynamic_provenance_from_custom_reports(tmp_path):
+    (tmp_path / "EMBEDDER.txt").write_text("tfidf-svd-128\n", encoding="utf-8")
+    (tmp_path / "rag_eval.md").write_text(
+        "# RAG pipeline evaluation\n\n"
+        "- Embedder: **tfidf-svd-128** (dim 128)\n"
+        "- Corpus: 100 chunks from 10 documents; 17 labeled queries (9 dev / 8 held-out)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "recall_uplift.md").write_text(
+        "# Recall@k uplift report\n\n"
+        "- Embedder: **tfidf-svd-128**; reranker: **lexical-overlap-fallback**\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "faiss_tuning.md").write_text(
+        "# FAISS index tuning\n"
+        "- Real corpus: 120 vectors x 128 dims from **tfidf-svd-128**\n"
+        "- Synthetic: 5000 clustered unit vectors x 96 dims, 100 queries.\n"
+        "## Index selection guide\n\nGuide body.\n",
+        encoding="utf-8",
+    )
+
+    prov = dashboard.parse_report_provenance(tmp_path)
+    assert prov["primary_embedder"] == "tfidf-svd-128"
+    assert prov["faiss_real_embedder"] == "tfidf-svd-128"
+    assert prov["reranker"] == "lexical-overlap-fallback"
+    assert prov["query_count"] == 17
+    assert prov["synthetic_vectors"] == 5000
+
+    overview = dashboard.load_overview_markdown(tmp_path)
+    assert "17 labeled questions" in overview
+    assert "5,000 synthetic vectors" in overview
+    assert "all-MiniLM-L6-v2" not in overview
+    assert "200,000" not in overview
+
+    app = dashboard.build_app(reports_dir=tmp_path)
+    assert isinstance(app, gr.Blocks)
 
 
 def test_build_app_returns_blocks_without_launching():

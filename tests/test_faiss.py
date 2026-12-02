@@ -1,3 +1,4 @@
+import faiss
 import numpy as np
 
 from raglab.exp_faiss import K, exact_gt, measure, sweep, synthetic_vectors
@@ -22,3 +23,17 @@ def test_hnsw_recall_and_sweep_columns():
     assert sq8["memory_MB"] < flat["memory_MB"] * 0.5  # SQ8 ~ 4x smaller
     assert all(0 <= r["recall@10"] <= 1 and r["p95_ms"] >= 0 for r in rows)
     assert K == 10 and measure is not None
+
+
+def test_measure_restores_omp_threads():
+    orig = faiss.omp_get_max_threads()
+    xb, xq = synthetic_vectors(200, d=16, n_clusters=5, nq=5)
+    gt = exact_gt(xb, xq)
+    flat = faiss.IndexFlatIP(16)
+    flat.add(xb)
+    try:
+        faiss.omp_set_num_threads(2)
+        measure(flat, xq, gt, {"family": "Flat"})
+        assert faiss.omp_get_max_threads() == 2
+    finally:
+        faiss.omp_set_num_threads(orig)

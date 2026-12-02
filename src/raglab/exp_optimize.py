@@ -94,6 +94,16 @@ def compress(idx: Index, query: str, hits, max_sent: int = 2) -> str:
     return " ".join(out)
 
 
+def pc_search(kidx: Index, query: str, child_k: int = 20, mode: str = "hybrid") -> list[str]:
+    """Retrieve matching child chunks and return unique parent chunk IDs in rank order."""
+    seen, out = set(), []
+    for c, _ in kidx.search(query, child_k, mode):
+        if c.parent_id not in seen:
+            seen.add(c.parent_id)
+            out.append(c.parent_id)
+    return out
+
+
 def run() -> dict:
     ensure_dirs()
     emb = get_embedder()
@@ -137,15 +147,7 @@ def run() -> dict:
     flat1600 = Index(parents, emb)
     pq = relabel(load_queries(), parents)
 
-    def pc_search(q):
-        seen, out = set(), []
-        for c, _ in kidx.search(q["question"], 20, "hybrid"):
-            if c.parent_id not in seen:
-                seen.add(c.parent_id)
-                out.append(c.parent_id)
-        return out
-
-    pc = evaluate(pc_search, pq, KS)
+    pc = evaluate(lambda q: pc_search(kidx, q["question"]), pq, KS)
     flat = evaluate(lambda q: ids(flat1600.search(q["question"], 10, "hybrid")), pq, KS)
 
     # ---- contextual compression: evidence retention vs size
@@ -187,7 +189,11 @@ def run() -> dict:
     (REPORTS / "recall_uplift-stub.md").write_text(
         STUB_BANNER + "\n\n# Recall@k uplift: HyDE and multi-query\n\n" + head +
         "- LLM: **deterministic stub** (rule-based rewrite / paraphrase, see `stubs.py`). Real HyDE "
-        "needs an LLM to write the hypothetical passage; these numbers only show the plumbing.\n\n"
+        "needs an LLM to write the hypothetical passage; these numbers only show the plumbing.\n"
+        "- Baseline note: `multi-query + dedup` retrieves with **hybrid** (`alpha=0.5`) per "
+        "paraphrase before RRF deduplication, whereas the table baseline row is **dense-only** "
+        "(so its delta conflates hybrid retrieval with query expansion; compare against hybrid rows "
+        "in `recall_uplift.md` as well).\n\n"
         + stub_body, encoding="utf-8")
     return {"tuned": tuned, "pc": pc, "flat": flat, "comp": comp}
 

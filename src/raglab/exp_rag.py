@@ -1,6 +1,7 @@
 """S14: RAG pipeline evaluation - baselines, metadata filters, chunk grid search, re-ranking.
 
-Writes reports/rag_eval.md, rag_grid_search.csv/.md and updates data/baselines.json.
+Writes reports/rag_eval.md and reports/rag_grid_search.csv.
+Updates data/baselines.json only when invoked with ``--baseline-only``.
 """
 
 from __future__ import annotations
@@ -20,18 +21,36 @@ BASELINES = DATA / "baselines.json"
 KS = (1, 3, 5, 10)
 
 
-def default_eval(embedder=None) -> dict:
+def default_eval(embedder=None, mode: str = "dense", alpha: float = 0.5) -> dict:
     idx, qs = build(800, 100, embedder)
-    return evaluate(lambda q: [c.chunk_id for c, _ in idx.search(q["question"], 10, "dense")],
-                    qs, KS)
+    return evaluate(
+        lambda q: [c.chunk_id for c, _ in idx.search(q["question"], 10, mode, alpha=alpha)],
+        qs, KS,
+    )
+
+
+def eval_baselines(embedder=None) -> dict[str, dict[str, float]]:
+    """Evaluate both dense and hybrid (alpha=0.5) retrieval on the default 800/100 index."""
+    idx, qs = build(800, 100, embedder)
+    return {
+        "dense": evaluate(lambda q: [c.chunk_id for c, _ in idx.search(q["question"], 10, "dense")],
+                          qs, KS),
+        "hybrid": evaluate(
+            lambda q: [c.chunk_id for c, _ in idx.search(q["question"], 10, "hybrid", alpha=0.5)],
+            qs, KS,
+        ),
+    }
 
 
 def update_baseline(embedder=None) -> dict:
     emb = embedder or get_embedder()
-    m = default_eval(emb)
+    res = eval_baselines(emb)
     cur = read_json(BASELINES) if BASELINES.exists() else {}
-    cur[emb.name] = {"config": {"chunk_size": 800, "overlap": 100, "mode": "dense"},
-                     "metrics": {k: round(v, 4) for k, v in m.items()}}
+    cur[emb.name] = {
+        "config": {"chunk_size": 800, "overlap": 100, "modes": ["dense", "hybrid"], "alpha": 0.5},
+        "metrics": {k: round(v, 4) for k, v in res["dense"].items()},
+        "hybrid": {k: round(v, 4) for k, v in res["hybrid"].items()},
+    }
     write_json(BASELINES, cur)
     return cur[emb.name]
 
@@ -42,6 +61,10 @@ def run() -> dict:
     idx, qs = build(800, 100, emb)
     n = len(qs)
 
+    # Warm query-embedding cache before timing all rows so the first row does not pay all encoding.
+    for q in qs:
+        idx.dense_scores(q["question"])
+
     def ev(fn, queries=qs):
         return evaluate(fn, queries, KS)
 
@@ -51,10 +74,10 @@ def run() -> dict:
         "bm25": lambda q: idx.search(q["question"], 10, "bm25"),
         "hybrid (alpha=0.5)": lambda q: idx.search(q["question"], 10, "hybrid", alpha=0.5),
         "hybrid RRF": lambda q: idx.search(q["question"], 10, "rrf"),
-        "dense + dept filter": lambda q: idx.search(q["question"], 10, "dense",
-                                                    flt={"department": q["department"]}),
-        "hybrid + dept filter": lambda q: idx.search(q["question"], 10, "hybrid", alpha=0.5,
-                                                     flt={"department": q["department"]}),
+        "dense + dept filter (oracle)": lambda q: idx.search(
+            q["question"], 10, "dense", flt={"department": q["department"]}),
+        "hybrid + dept filter (oracle)": lambda q: idx.search(
+            q["question"], 10, "hybrid", alpha=0.5, flt={"department": q["department"]}),
     }
     for name, fn in modes.items():
         t0 = time.perf_counter()
@@ -93,7 +116,24 @@ def run() -> dict:
     best = max(grid, key=lambda r: (r["hybrid_recall@5"], r["hybrid_mrr"]))
 
     dev, test = split_dev_test(qs)
-    base = update_baseline(emb)
+    cur = read_json(BASELINES) if BASELINES.exists() else {}
+    base = cur.get(emb.name)
+    if base:
+        base_lines = [
+            "`data/baselines.json` entry for "
+            f"{emb.name} (dense): " + ", ".join(f"{k}={v}" for k, v in base["metrics"].items())
+        ]
+        if "hybrid" in base:
+            base_lines.append(
+                "`data/baselines.json` entry for "
+                f"{emb.name} (hybrid): " + ", ".join(f"{k}={v}" for k, v in base["hybrid"].items())
+            )
+        base_text = "\n\n".join(base_lines)
+    else:
+        base_text = (
+            f"No stored baseline for `{emb.name}` in `data/baselines.json` "
+            "(run `python -m raglab.exp_rag --baseline-only` to record)."
+        )
 
     (REPORTS / "rag_eval.md").write_text(
         f"# RAG pipeline evaluation\n\n- Embedder: **{emb.name}** (dim {emb.dim})\n"
@@ -101,13 +141,16 @@ def run() -> dict:
         f"{len({c.doc_id for c in idx.chunks})} documents; {n} labeled queries "
         f"({len(dev)} dev / {len(test)} held-out; see docs/corpus.md)\n"
         f"- Recall@k = 1 if any relevant chunk is in the top k (each query has >=1 answer "
-        f"chunk); MRR over the first relevant chunk.\n\n## Methods\n\n" + md_table(rows) +
-        "\n*Dept filter rows use the query's true department as an oracle metadata filter "
-        "(an upper bound for what routing/filters can give).*\n\n## Chunk size / overlap grid\n\n"
+        f"chunk); MRR over the first relevant chunk.\n"
+        f"- Timing: query embeddings are pre-encoded (warmed in `Index.dense_scores`) before "
+        f"timing all rows so `ms/query` reflects retrieval/scoring uniformly without charging the "
+        f"first dense row for one-time query encoding.\n\n## Methods\n\n" + md_table(rows) +
+        "\n*Dept filter (oracle) rows use each query's ground-truth department as an oracle "
+        "metadata filter (an upper bound for what routing/filters can give).*\n\n"
+        "## Chunk size / overlap grid\n\n"
         + md_table(grid) + f"\nBest hybrid config by recall@5 then MRR: size={best['chunk_size']}, "
         f"overlap={best['overlap']}.\n\n## Stored regression baseline\n\n"
-        f"`data/baselines.json` entry for {emb.name}: " +
-        ", ".join(f"{k}={v}" for k, v in base["metrics"].items()) + "\n", encoding="utf-8")
+        + base_text + "\n", encoding="utf-8")
     return {"methods": rows, "grid": grid, "best": best}
 
 
