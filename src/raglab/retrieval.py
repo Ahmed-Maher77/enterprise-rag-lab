@@ -60,12 +60,15 @@ class Index:
         texts = [c.text for c in chunks]
         embedder.fit(texts)
         self.emb = embedder.encode(texts)
+        self._query_vectors: dict[str, np.ndarray] = {}
         self.bm25 = BM25Okapi([tokenize(t) for t in texts])
         self.pos = {c.chunk_id: i for i, c in enumerate(chunks)}
 
     # -- raw score vectors -------------------------------------------------
     def dense_scores(self, query: str) -> np.ndarray:
-        return self.emb @ self.embedder.encode([query])[0]
+        if query not in self._query_vectors:
+            self._query_vectors[query] = self.embedder.encode([query])[0]
+        return self.emb @ self._query_vectors[query]
 
     def bm25_scores(self, query: str) -> np.ndarray:
         return np.asarray(self.bm25.get_scores(tokenize(query)), dtype="float64")

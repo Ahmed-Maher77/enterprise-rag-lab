@@ -12,5 +12,19 @@
       "recall@10": 0.9048,
       "mrr": 0.5794
     }
+  },
+  "all-MiniLM-L6-v2": {
+    "config": {
+      "chunk_size": 800,
+      "overlap": 100,
+      "mode": "dense"
+    },
+    "metrics": {
+      "recall@1": 0.6032,
+      "recall@3": 0.873,
+      "recall@5": 0.9206,
+      "recall@10": 0.9524,
+      "mrr": 0.731
+    }
   }
 }

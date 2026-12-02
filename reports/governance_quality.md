@@ -1,6 +1,6 @@
 # Knowledge-base governance quality report
 
-- Embedder: **tfidf-svd-128**
+- Embedder: **all-MiniLM-L6-v2**
 - Corpus: 78 docs split across tenants; restricted docs: ['debugger', 'execmodel', 'specialnames'] (access_level=restricted, group=security)
 - Simulated change: 3 docs edited, `comparisons` deleted, `new-note` added
 
@@ -14,8 +14,8 @@
 | chunks embedded, full ingest | 710 |
 | chunks embedded, incremental re-ingest | 5 |
 | chunks embedded, repeat (idempotent) | 0 |
-| seconds full ingest | 5.0578 |
-| seconds incremental ingest | 0.5813 |
+| seconds full ingest | 93.5341 |
+| seconds incremental ingest | 0.7665 |
 
 ## Hash-diff result of the incremental ingest
 

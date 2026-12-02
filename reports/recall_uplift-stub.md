@@ -2,7 +2,7 @@ Generated with a deterministic stub model — not real model quality
 
 # Recall@k uplift: HyDE and multi-query
 
-- Embedder: **tfidf-svd-128**; reranker: **ms-marco-MiniLM-L-6-v2**
+- Embedder: **all-MiniLM-L6-v2**; reranker: **ms-marco-MiniLM-L-6-v2**
 - 63 queries; parameters tuned on 32 dev queries (even positions); tables report the 31 held-out queries and all 63.
 - LLM: **deterministic stub** (rule-based rewrite / paraphrase, see `stubs.py`). Real HyDE needs an LLM to write the hypothetical passage; these numbers only show the plumbing.
 
@@ -10,15 +10,15 @@ Generated with a deterministic stub model — not real model quality
 
 | technique | recall@1 | recall@5 | recall@10 | mrr | Δ recall@5 vs baseline | Δ mrr vs baseline |
 |---|---|---|---|---|---|---|
-| baseline: dense | 0.0645 | 0.0968 | 0.1613 | 0.0817 | 0.0000 | 0.0000 |
-| HyDE (stub generator) | 0.0323 | 0.0968 | 0.1290 | 0.0637 | 0.0000 | -0.0180 |
-| multi-query + dedup (stub paraphraser) | 0.6452 | 0.9032 | 0.9032 | 0.7333 | 0.8065 | 0.6516 |
+| baseline: dense | 0.6774 | 0.9677 | 1.0000 | 0.8062 | 0.0000 | 0.0000 |
+| HyDE (stub generator) | 0.6129 | 0.9355 | 1.0000 | 0.7675 | -0.0323 | -0.0387 |
+| multi-query + dedup (stub paraphraser) | 0.8387 | 0.9355 | 0.9355 | 0.8871 | -0.0323 | 0.0809 |
 
 ## HyDE / multi-query: all 63 queries
 
 | technique | recall@1 | recall@5 | recall@10 | mrr | Δ recall@5 vs baseline | Δ mrr vs baseline |
 |---|---|---|---|---|---|---|
-| baseline: dense | 0.0317 | 0.0794 | 0.1587 | 0.0591 | 0.0000 | 0.0000 |
-| HyDE (stub generator) | 0.0159 | 0.0952 | 0.1270 | 0.0464 | 0.0159 | -0.0126 |
-| multi-query + dedup (stub paraphraser) | 0.5079 | 0.8095 | 0.8571 | 0.6367 | 0.7302 | 0.5776 |
+| baseline: dense | 0.6032 | 0.9206 | 0.9524 | 0.7310 | 0.0000 | 0.0000 |
+| HyDE (stub generator) | 0.5714 | 0.8889 | 0.9524 | 0.7116 | -0.0317 | -0.0194 |
+| multi-query + dedup (stub paraphraser) | 0.6667 | 0.8889 | 0.9048 | 0.7761 | -0.0317 | 0.0451 |
 

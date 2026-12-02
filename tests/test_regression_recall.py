@@ -28,7 +28,10 @@ def test_recall_does_not_regress_tfidf():
 @pytest.mark.slow
 def test_recall_does_not_regress_minilm():
     pytest.importorskip("sentence_transformers")
+    if "all-MiniLM-L6-v2" not in read_json(BASELINES):
+        pytest.skip("MiniLM baseline is not stored")
     try:
-        _check("minilm")
-    except KeyError:
-        pytest.skip("no minilm baseline stored")
+        get_embedder("minilm")
+    except Exception as exc:  # model files not cached / no network (e.g. CI)
+        pytest.skip(f"MiniLM model is unavailable: {type(exc).__name__}")
+    _check("minilm")

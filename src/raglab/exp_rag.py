@@ -69,8 +69,9 @@ def run() -> dict:
                  "ms/query": 1000 * (time.perf_counter() - t0) / n})
 
     # ---- chunk size / overlap grid search (dense and hybrid), dev-agnostic: all queries
-    sizes = [400, 800] if fast_mode() else [300, 500, 800, 1200]
-    overlaps = [0, 100] if fast_mode() else [0, 50, 100, 200]
+    # modest grid (6 builds) so the real-embedder run stays tractable on a shared CPU
+    sizes = [400, 800] if fast_mode() else [400, 800, 1200]
+    overlaps = [0, 100]
     grid = []
     for size, ov in itertools.product(sizes, overlaps):
         if ov >= size:
