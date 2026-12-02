@@ -32,6 +32,6 @@ def test_recall_does_not_regress_minilm():
         pytest.skip("MiniLM baseline is not stored")
     try:
         get_embedder("minilm")
-    except Exception as exc:  # model files not cached / no network (e.g. CI)
+    except Exception as exc:  # noqa: BLE001 - model files not cached / no network (e.g. CI)
         pytest.skip(f"MiniLM model is unavailable: {type(exc).__name__}")
     _check("minilm")
