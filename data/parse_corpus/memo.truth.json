@@ -1,0 +1,31 @@
+{
+  "paragraphs": [
+    "Invoice Approval Policy",
+    "Invoices are approved by the department head before payment is released.",
+    "Late approvals are escalated to finance after five working days."
+  ],
+  "tables": [
+    [
+      [
+        "Step",
+        "Role",
+        "Days"
+      ],
+      [
+        "Submit",
+        "Requester",
+        "1"
+      ],
+      [
+        "Approve",
+        "Manager",
+        "2"
+      ],
+      [
+        "Pay",
+        "Finance",
+        "3"
+      ]
+    ]
+  ]
+}

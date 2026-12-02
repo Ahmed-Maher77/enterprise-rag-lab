@@ -1,0 +1,48 @@
+{
+  "paragraphs": [
+    "Service Uptime Report",
+    "The table below lists the owner and measured uptime for each production service.",
+    "Regional capacity and monthly cost are summarised in the second table."
+  ],
+  "tables": [
+    [
+      [
+        "Service",
+        "Owner",
+        "Uptime"
+      ],
+      [
+        "ingest",
+        "Platform",
+        "99.95"
+      ],
+      [
+        "search",
+        "Retrieval",
+        "99.90"
+      ],
+      [
+        "billing",
+        "Finance",
+        "99.99"
+      ]
+    ],
+    [
+      [
+        "Region",
+        "Nodes",
+        "Cost"
+      ],
+      [
+        "eu-west",
+        "12",
+        "4100"
+      ],
+      [
+        "us-east",
+        "18",
+        "6200"
+      ]
+    ]
+  ]
+}

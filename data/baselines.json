@@ -1,0 +1,52 @@
+{
+  "tfidf-svd-128": {
+    "config": {
+      "chunk_size": 800,
+      "overlap": 100,
+      "modes": [
+        "dense",
+        "hybrid"
+      ],
+      "alpha": 0.5
+    },
+    "metrics": {
+      "recall@1": 0.4286,
+      "recall@3": 0.7143,
+      "recall@5": 0.7937,
+      "recall@10": 0.9048,
+      "mrr": 0.5794
+    },
+    "hybrid": {
+      "recall@1": 0.5556,
+      "recall@3": 0.8095,
+      "recall@5": 0.873,
+      "recall@10": 0.9206,
+      "mrr": 0.6794
+    }
+  },
+  "all-MiniLM-L6-v2": {
+    "config": {
+      "chunk_size": 800,
+      "overlap": 100,
+      "modes": [
+        "dense",
+        "hybrid"
+      ],
+      "alpha": 0.5
+    },
+    "metrics": {
+      "recall@1": 0.6032,
+      "recall@3": 0.873,
+      "recall@5": 0.9206,
+      "recall@10": 0.9524,
+      "mrr": 0.731
+    },
+    "hybrid": {
+      "recall@1": 0.6825,
+      "recall@3": 0.9048,
+      "recall@5": 0.9206,
+      "recall@10": 0.9524,
+      "mrr": 0.7976
+    }
+  }
+}
