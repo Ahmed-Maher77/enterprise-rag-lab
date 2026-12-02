@@ -64,7 +64,7 @@ flowchart LR
   - Benchmarks PyMuPDF, pdfplumber, Unstructured, RapidOCR, python-docx, and BeautifulSoup on a generated multi-format corpus (multi-column PDF, table-heavy PDF, scanned image PDF, DOCX, HTML) with per-file ground truth.
   - Measures text coverage, table cell accuracy, reading-order errors, missing paragraphs, and runtime; derives an automated routing matrix (`reports/parser_strategy_matrix.md`) and preserves table boundaries (`src/raglab/parsing/layout_chunking.py`).
 - **Core RAG Retrieval & Chunking Grid (`src/raglab/retrieval.py`, `src/raglab/exp_rag.py`)**
-  - Evaluates Dense, BM25, weighted Hybrid (`alpha=0.5`), Reciprocal Rank Fusion (RRF), metadata-filtered search, and two-stage Hybrid + Cross-Encoder re-ranking over 63 hand-labeled questions on CPython 3.12 `pydoc_data.topics` (78 documents).
+  - Evaluates Dense, BM25, weighted Hybrid (`alpha=0.5`), Reciprocal Rank Fusion (RRF), metadata-filtered search, and two-stage Hybrid + Cross-Encoder re-ranking over 63 hand-labeled questions on a pinned snapshot of CPython 3.12.13 `pydoc_data.topics` (78 documents).
   - Sweeps chunk sizes (`400`, `800`, `1200`) and overlaps (`0`, `100`) with dynamic span-based relevance relabeling (`src/raglab/pipeline.py`).
 - **Retrieval Optimization (`src/raglab/exp_optimize.py`, `src/raglab/chunking.py`)**
   - Dev/held-out split (`32` dev / `31` held-out) tuning for fusion `alpha` and weighted RRF, cross-encoder re-ranking of top-30 candidates, parent-child chunking (`400 -> 1600` chars), and extractive sentence-level contextual compression.
@@ -212,7 +212,7 @@ Embedder: **`all-MiniLM-L6-v2`** across `78` docs split over `tenant-a` and `ten
 ## What's Real vs Stubbed
 
 - **Real & measured locally:** Document parsers (`pymupdf`, `pdfplumber`, `unstructured`, `rapidocr-onnxruntime`, `python-docx`, `beautifulsoup4`), `all-MiniLM-L6-v2` embeddings, `BM25Okapi`, `ms-marco-MiniLM-L-6-v2` cross-encoder re-ranking, `faiss-cpu` index sweeps, tenant/ACL/hash-diff governance, and the interactive Gradio dashboard.
-- **Deterministic stubs (no local LLM):** `reports/ragas-stub.md` and `reports/recall_uplift-stub.md` (HyDE and multi-query paraphrasing) use rule-based stubs in [`src/raglab/stubs.py`](src/raglab/stubs.py) because no usable local LLM is available (only `llama3.2` on CPU, which was too slow to run). Only non-LLM RAGAS metrics ran (`non_llm_context_precision_with_reference`, `non_llm_context_recall`, `non_llm_string_similarity`); LLM-judged RAGAS metrics and real LLM query rewrites were not run.
+- **Deterministic stubs (no local LLM):** `reports/ragas-stub.md` and `reports/recall_uplift-stub.md` (HyDE and multi-query paraphrasing) use rule-based stubs in [`src/raglab/stubs.py`](src/raglab/stubs.py); they have not yet been run with a real LLM (a run with local `llama3.2` on CPU is planned). Only non-LLM RAGAS metrics ran (`non_llm_context_precision_with_reference`, `non_llm_context_recall`, `non_llm_string_similarity`); LLM-judged RAGAS metrics and real LLM query rewrites were not run.
 - **Guidance only / unconfigured adapters:** DiskANN is documented in [`reports/faiss_tuning.md`](reports/faiss_tuning.md) as architectural guidance only (not benchmarked; FAISS does not ship DiskANN). [`LlamaParseAdapter`](src/raglab/parsing/parsers.py) (`LLAMA_CLOUD_API_KEY`) and [`CohereReranker`](src/raglab/retrieval.py) (`COHERE_API_KEY`) are implemented as adapters and not exercised without API keys.
 - **CI fallback embedder:** `tfidf-svd-128` (`TfidfSvdEmbedder`) exists for fast offline CI tests (`RAGLAB_EMBEDDER=tfidf`) so CI does not need model downloads.
 
@@ -226,6 +226,7 @@ enterprise-rag-lab/
 ├── data/
 │   ├── baselines.json            # Stored recall regression baselines
 │   ├── queries.json              # 63 labeled evaluation queries
+│   ├── pydoc_topics_cpython-3.12.13.json.gz  # Pinned corpus snapshot (same results on any Python 3.12.x)
 │   └── parse_corpus/             # Generated multi-format documents + truth JSON
 ├── docs/
 │   ├── corpus.md                 # Corpus provenance & labeling protocol
@@ -237,7 +238,7 @@ enterprise-rag-lab/
 │   ├── parsing/                  # Multi-format docgen, parsers, metrics & layout chunking
 │   ├── chunking.py               # Fixed-size & parent-child chunkers
 │   ├── config.py                 # Paths, JSON & markdown table helpers
-│   ├── corpus.py                 # CPython 3.12 pydoc_data.topics loader
+│   ├── corpus.py                 # Loader for the pinned pydoc_data.topics snapshot
 │   ├── dashboard.py              # Gradio results dashboard & interactive Search
 │   ├── embedders.py              # all-MiniLM-L6-v2 & TF-IDF+SVD fallback
 │   ├── exp_faiss.py              # FAISS HNSW/IVF/PQ/SQ benchmark sweeps
