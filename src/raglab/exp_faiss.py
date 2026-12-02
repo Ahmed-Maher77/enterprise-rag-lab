@@ -198,8 +198,9 @@ def run() -> dict:
     xb, xq = real_vectors(emb)
     gt = exact_gt(xb, xq)
     real = sweep(xb, xq, gt, f"real corpus ({emb.name})")
-    n_syn = 20_000 if fast_mode() else 300_000
-    sb, sq = synthetic_vectors(n_syn)
+    n_syn = 20_000 if fast_mode() else 200_000
+    n_syn_queries = 500 if fast_mode() else 100
+    sb, sq = synthetic_vectors(n_syn, nq=n_syn_queries)
     syn = sweep(sb, sq, exact_gt(sb, sq), f"synthetic {n_syn}")
 
     _write_csv(real, REPORTS / "faiss_real_corpus.csv")
@@ -217,7 +218,7 @@ def run() -> dict:
           (f"- Real corpus: {len(xb)} vectors x {xb.shape[1]} dims from **{emb.name}** (250-char chunks "
            f"of the Python reference corpus), {len(xq)} queries (63 labeled questions + sampled "
            f"corpus sentences). Real corpus is small, so absolute latencies are tiny.\n"
-           f"- Synthetic: {n_syn} clustered unit vectors x 96 dims, 500 queries.\n"
+          f"- Synthetic: {n_syn} clustered unit vectors x 96 dims, {n_syn_queries} queries.\n"
            f"- recall@10 is vs exact search; latency = p95 of single-query calls, 1 thread; "
            f"memory = serialised index size.\n")]
     for rows, name in ((real, "Real corpus"), (syn, "Synthetic")):
