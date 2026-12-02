@@ -1,6 +1,6 @@
 # enterprise-rag-lab
 
-An executable Python lab for document parsing, retrieval evaluation, retrieval optimization, FAISS tuning, and knowledge-base governance. Run the fast, offline-friendly suite with `RAGLAB_FAST=1 RAGLAB_EMBEDDER=tfidf uv run python -m raglab.run_all` (PowerShell: `$env:RAGLAB_FAST='1'; $env:RAGLAB_EMBEDDER='tfidf'; uv run python -m raglab.run_all`). Reports and plots are written to `reports/`. Each report identifies its embedder; the checked-in benchmark set was generated with `tfidf-svd-128`. Optional `full` dependencies enable sentence-transformers, OCR, Unstructured, and RAGAS. LlamaParse and Cohere adapters require credentials and are not exercised here.
+An executable Python lab for document parsing, retrieval evaluation, retrieval optimization, FAISS tuning, and knowledge-base governance. Reports and plots are written to `reports/`; every report states the embedder (or stub model) that produced it. The checked-in retrieval, optimization, FAISS and governance reports were generated with the real local embedder `all-MiniLM-L6-v2` (sentence-transformers, CPU): `RAGLAB_EMBEDDER=minilm uv run python -m raglab.run_all`. TF-IDF+SVD (`tfidf-svd-128`) is kept only as the CI / offline fallback (`RAGLAB_FAST=1 RAGLAB_EMBEDDER=tfidf`). Generation is a deterministic stub (no LLM was run): `reports/ragas-stub.md` and `reports/recall_uplift-stub.md` (HyDE / multi-query) are labeled stubs and do not measure real model quality. LlamaParse and Cohere adapters require credentials and are not exercised here.
 
 ## Architecture
 
@@ -38,24 +38,25 @@ Values below are copied from generated reports; regenerate them with the command
 | Scanned PDF | RapidOCR | 0.6923 | n/a | 0 |
 | DOCX / HTML | Native parser | 1.0000 | 1.0000 | 0 |
 
-**RAG retrieval** (`reports/rag_eval.md`; tfidf-svd-128, 63 labeled questions):
+**RAG retrieval** (`reports/rag_eval.md`; embedder all-MiniLM-L6-v2, 63 labeled questions):
 
-| Method | Recall@5 | MRR |
-|---|---:|---:|
-| Dense | 0.7937 | 0.5794 |
-| BM25 | 0.7937 | 0.6522 |
-| Hybrid, alpha=0.5 | 0.8730 | 0.6794 |
-| Hybrid + oracle department filter | 0.9841 | 0.8153 |
-| Hybrid top-30 + local cross-encoder | 0.9841 | 0.8780 |
+| Method | Recall@1 | Recall@5 | Recall@10 | MRR |
+|---|---:|---:|---:|---:|
+| Dense | 0.6032 | 0.9206 | 0.9524 | 0.7310 |
+| BM25 | 0.5397 | 0.7937 | 0.8571 | 0.6522 |
+| Hybrid, alpha=0.5 | 0.6825 | 0.9206 | 0.9524 | 0.7976 |
+| Hybrid RRF | 0.6032 | 0.9524 | 0.9683 | 0.7523 |
+| Hybrid + oracle department filter | 0.8730 | 0.9841 | 0.9841 | 0.9185 |
+| Hybrid top-30 + cross-encoder (ms-marco-MiniLM-L-6-v2) | 0.7937 | 1.0000 | 1.0000 | 0.8767 |
 
-**FAISS HNSW baseline** (`reports/faiss_tuning.md`; synthetic set is fast-mode size):
+**FAISS HNSW baseline** (`reports/faiss_tuning.md`; M=16, efConstruction=100, efSearch=64; recall@10 vs exact, p95 single-query, 1 thread):
 
 | Dataset | Vectors | Recall@10 | p95 latency (ms) |
 |---|---:|---:|---:|
-| Real Python reference corpus | 1,992 | 0.9989 | 0.2614 |
-| Synthetic clustered vectors | 20,000 | 1.0000 | 0.1287 |
+| Real corpus (all-MiniLM-L6-v2, 384-d) | 1,992 | 0.9972 | 0.4719 |
+| Synthetic clustered vectors (96-d) | 200,000 | 0.9970 | 0.7134 |
 
-**Governance** (`reports/governance_quality.md`):
+**Governance** (`reports/governance_quality.md`; embedder all-MiniLM-L6-v2):
 
 | Metric | Measured value |
 |---|---:|
@@ -64,11 +65,11 @@ Values below are copied from generated reports; regenerate them with the command
 | Document coverage | 1.0000 |
 | Chunks embedded on incremental update | 5 |
 
-For the complete measured tables, CSVs, and recall-vs-latency plots, see [`reports/`](reports/). The RAGAS report uses an extractive deterministic stub generator and non-LLM metrics; it does not measure real generation quality.
+For the complete measured tables, CSVs, and recall-vs-latency plots, see [`reports/`](reports/). The RAGAS report and the HyDE / multi-query uplift report use a deterministic stub (no LLM; the only local LLM, llama3.2 on CPU, was too slow to run), so they do not measure real generation or query-rewrite quality.
 
 ## Corpus and evaluation notes
 
-The retrieval corpus is CPython 3.12 `pydoc_data.topics`; source details, query labeling, and limitations are in [docs/corpus.md](docs/corpus.md). Parsing examples and truth data are generated in code into `data/parse_corpus/`. Retrieval labels anchor a hand-written question to an evidence span; chunk relevance is recomputed for each grid configuration. The stored fast CI regression baseline is checked by pytest.
+The retrieval corpus is CPython 3.12 `pydoc_data.topics`; source details, query labeling, and limitations are in [docs/corpus.md](docs/corpus.md). Parsing examples and truth data are generated in code into `data/parse_corpus/`. Retrieval labels anchor a hand-written question to an evidence span; chunk relevance is recomputed for each grid configuration. Stored regression baselines for both embedders are in `data/baselines.json`; the MiniLM test skips cleanly when the model is not available.
 
 See the [KB governance runbook](docs/kb-governance-runbook.md) for versioning, hash-diff ingestion, tenant/access filters, audit logging, and operational limitations. A part-by-part implementation and evidence map is in [docs/skills-evidence.md](docs/skills-evidence.md).
 
@@ -81,4 +82,4 @@ uv run ruff check src tests
 uv run python -m raglab.run_all
 ```
 
-CI runs lint and the fast test set. Set `RAGLAB_EMBEDDER=minilm` to use the local sentence-transformers embedding model when installed; the default auto mode falls back to local TF-IDF plus SVD. `RAGLAB_FAST=1` uses the reduced 20,000-vector FAISS synthetic sweep. The full sweep uses 300,000 synthetic vectors and is more expensive.
+CI runs lint and the fast test set with the TF-IDF fallback. `RAGLAB_EMBEDDER=minilm` uses the local sentence-transformers model; `auto` (default) tries MiniLM and falls back to TF-IDF. `RAGLAB_FAST=1` uses a reduced 20,000-vector FAISS synthetic sweep; the default sweep uses 200,000 synthetic vectors. Index and vector files are never committed.

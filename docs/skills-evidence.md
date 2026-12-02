@@ -1,6 +1,6 @@
 # Skills evidence map
 
-Command used to generate the checked-in reports: `RAGLAB_FAST=1 RAGLAB_EMBEDDER=tfidf uv run python -m raglab.run_all` (PowerShell equivalent is documented in the README). The generated reports identify the embedder as `tfidf-svd-128`. Test proof: `uv run pytest -q` → **27 passed, 1 skipped**; `uv run ruff check src tests` → **All checks passed**. The optional LlamaParse and Cohere integrations were not exercised because no credentials were available. The fast FAISS report uses 20,000 synthetic vectors; the full configured sweep is 300,000.
+Commands used to generate the checked-in reports: retrieval (S14), optimization (S16, no-LLM techniques), FAISS (S17) and governance (S18) reports were generated with the real local embedder `all-MiniLM-L6-v2` (`RAGLAB_EMBEDDER=minilm`, default non-fast settings; FAISS synthetic sweep = 200,000 vectors). Parsing reports (S15) do not use an embedder. TF-IDF (`tfidf-svd-128`) is only the CI / offline fallback. No LLM was run: `reports/ragas-stub.md` and `reports/recall_uplift-stub.md` are deterministic-stub outputs that start with the stub banner. Test proof: `uv run pytest -q` -> **28 passed, 0 skipped** (the MiniLM regression test runs locally; it skips when the model or its baseline is unavailable); `uv run ruff check src tests` -> **All checks passed**. LlamaParse and Cohere integrations were not exercised (no credentials).
 
 | Part | Status | Implementation, tests, commands, and reports |
 |---|---|---|
@@ -8,13 +8,13 @@ Command used to generate the checked-in reports: `RAGLAB_FAST=1 RAGLAB_EMBEDDER=
 | S15-P2 | Covered | Layout elements and table-aware chunks in `src/raglab/parsing/layout_chunking.py`; `tests/test_metrics_and_layout.py`; report `reports/layout_chunks.md`. |
 | S15-P3 | Partly covered | Code computes text coverage, table-cell accuracy, and paragraph-order errors; parser strategy follows measured outcomes in `reports/parser_strategy_matrix.md`. Corpus has one generated document per type, so these results are indicative rather than broadly representative. |
 | S14-P2 | Covered | CPython 3.12 `pydoc_data.topics` source and labeling procedure in `docs/corpus.md`; 63 query specs in `src/raglab/queries.py`, generated set in `data/queries.json`; filters and dense/BM25/hybrid retrieval in `src/raglab/retrieval.py`; `tests/test_retrieval.py`; report `reports/rag_eval.md` includes MRR, Recall@k, metadata-filter cases, and chunk size/overlap grid in `reports/rag_grid_search.csv`. |
-| S14-P3 | Partly covered | Local cross-encoder and Cohere reranker adapter are in `src/raglab/retrieval.py`; end-to-end RAGAS plumbing is in `src/raglab/exp_ragas.py`; `reports/ragas-stub.md`. The generator is a deterministic extractive stub and only non-LLM RAGAS metrics ran; LLM-judged metrics and Cohere API were not run. |
-| S16-P1 | Covered | RRF, weighted RRF, weight tuning, reranking, HyDE, multi-query deduplication, parent-child retrieval, and extractive contextual compression in `src/raglab/exp_optimize.py` and `src/raglab/retrieval.py`; `reports/recall_uplift.md`, `reports/recall_uplift-stub.md`. HyDE and query rewrites use the clearly labeled deterministic stub. |
-| S16-P2 | Covered | Parent-child chunks and multi-query deduplication in `src/raglab/chunking.py`, `src/raglab/retrieval.py`; uplift tables in `reports/recall_uplift.md` and `reports/recall_uplift-stub.md`. |
+| S14-P3 | Partly covered | Hybrid search and local cross-encoder re-ranking (measured with MiniLM, `reports/rag_eval.md`), Cohere reranker adapter (not run), regression test `tests/test_regression_recall.py` with baselines in `data/baselines.json`; end-to-end RAGAS plumbing in `src/raglab/exp_ragas.py`, `reports/ragas-stub.md`. Missing: a real LLM-based RAGAS run. The only local LLM (llama3.2 on CPU) is too slow, so the generator is a deterministic extractive stub and only non-LLM RAGAS metrics ran. |
+| S16-P1 | Partly covered | RRF, weighted RRF, weight tuning, reranking, HyDE, multi-query deduplication, parent-child retrieval, and extractive contextual compression in `src/raglab/exp_optimize.py` and `src/raglab/retrieval.py`; `reports/recall_uplift.md` (RRF, weight tuning, re-rank; MiniLM), `reports/recall_uplift-stub.md`. Missing: real-LLM HyDE; it uses the labeled deterministic stub (local LLM too slow). |
+| S16-P2 | Partly covered | Parent-child chunks and multi-query deduplication in `src/raglab/chunking.py`, `src/raglab/retrieval.py`; parent-child results in `reports/recall_uplift.md` (MiniLM); multi-query dedup is measured only with the stub paraphraser (`reports/recall_uplift-stub.md`); real-LLM multi-query was not run. |
 | S16-P3 | Covered | Contextual compression and measured retention/size comparison in `src/raglab/exp_optimize.py`; uplift report `reports/recall_uplift.md`. |
 | S17-P1 | Covered | HNSW baseline and M/efConstruction/efSearch sweeps in `src/raglab/exp_faiss.py`; tests in `tests/test_faiss.py`; `reports/faiss_tuning.md`, `reports/faiss_real_corpus.csv`, `reports/faiss_recall_latency_real.png`. |
 | S17-P2 | Covered | IVF nlist/nprobe and PQ/SQ recall and serialized memory sweeps in `src/raglab/exp_faiss.py`; `tests/test_faiss.py`; `reports/faiss_tuning.md` and CSV outputs. |
-| S17-P3 | Partly covered | Real-corpus and synthetic recall-latency CSV/PNG outputs and HNSW/IVF/DiskANN selection, sharding, hybrid-index, rebuild guidance in `reports/faiss_tuning.md`. Current checked-in fast report has 20,000 synthetic vectors; use the full command without `RAGLAB_FAST=1` to generate the requested 300,000-vector sweep. DiskANN is guidance only and was not benchmarked. |
+| S17-P3 | Partly covered | Real-corpus (MiniLM) and 200,000-vector synthetic recall-latency CSV/PNG outputs (`reports/faiss_real_corpus.csv`, `reports/faiss_synthetic.csv`, `reports/faiss_recall_latency_*.png`) and HNSW/IVF/DiskANN selection, sharding, hybrid-index, rebuild guidance in `reports/faiss_tuning.md`. Missing: DiskANN is guidance only and was not benchmarked. |
 | S18-P1 | Covered | Content hash, version, last-modified metadata, hash-diff and changed-only re-ingest in `src/raglab/governance.py`; `tests/test_governance.py`; `reports/governance_quality.md`; runbook `docs/kb-governance-runbook.md`. |
 | S18-P2 | Covered | Tenant namespaces, query-time tenant/access/group prefilters, audit JSONL in `src/raglab/governance.py`; denial tests in `tests/test_governance.py`; sample `reports/audit_log_sample.jsonl`; quality report `reports/governance_quality.md`. |
 | S18-P3 | Covered | Freshness, precision, coverage report in `src/raglab/exp_governance.py`, `reports/governance_quality.md`; operational procedures and limitations in `docs/kb-governance-runbook.md`. |
@@ -22,9 +22,10 @@ Command used to generate the checked-in reports: `RAGLAB_FAST=1 RAGLAB_EMBEDDER=
 ## Reproduction
 
 ```sh
-uv run pytest -q
 uv run ruff check src tests
-RAGLAB_FAST=1 RAGLAB_EMBEDDER=tfidf uv run python -m raglab.run_all
+uv run pytest -q
+RAGLAB_EMBEDDER=minilm uv run python -m raglab.run_all          # real embedder, full sweeps (slow)
+RAGLAB_FAST=1 RAGLAB_EMBEDDER=tfidf uv run python -m raglab.run_all  # CI-size fallback
 ```
 
-On PowerShell, set `$env:RAGLAB_FAST='1'` and `$env:RAGLAB_EMBEDDER='tfidf'` before the report command. Full report generation can be substantially slower, especially local cross-encoder reranking and the full FAISS sweep.
+On PowerShell, set the environment variables with `$env:NAME='value'` first. The MiniLM run is CPU-heavy (cross-encoder re-ranking and the 200,000-vector FAISS sweep take the longest).
