@@ -1,0 +1,884 @@
+[
+  {
+    "qid": "q000",
+    "question": "What is a simple assert statement equivalent to?",
+    "doc_id": "assert",
+    "evidence": "if __debug__: if not expression: raise AssertionError",
+    "span": [
+      240,
+      293
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "assert::c0"
+    ]
+  },
+  {
+    "qid": "q001",
+    "question": "At what points can a Python coroutine be paused and resumed?",
+    "doc_id": "async",
+    "evidence": "can be suspended and resumed at many points",
+    "span": [
+      242,
+      285
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "async::c0"
+    ]
+  },
+  {
+    "qid": "q002",
+    "question": "What does evaluating a name that is bound to an object produce?",
+    "doc_id": "atom-identifiers",
+    "evidence": "evaluation of the atom yields that object",
+    "span": [
+      255,
+      296
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "atom-identifiers::c0"
+    ]
+  },
+  {
+    "qid": "q003",
+    "question": "What kind of object may appear before the dot in an attribute reference?",
+    "doc_id": "attribute-references",
+    "evidence": "supports attribute references",
+    "span": [
+      205,
+      234
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "attribute-references::c0"
+    ]
+  },
+  {
+    "qid": "q004",
+    "question": "How is augmented assignment defined in terms of other operations?",
+    "doc_id": "augassign",
+    "evidence": "combination, in a single statement, of a binary operation and an assignment statement",
+    "span": [
+      92,
+      177
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "augassign::c0"
+    ]
+  },
+  {
+    "qid": "q005",
+    "question": "What does the await expression do to the running coroutine?",
+    "doc_id": "await",
+    "evidence": "Suspend the execution of",
+    "span": [
+      34,
+      58
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "await::c0"
+    ]
+  },
+  {
+    "qid": "q006",
+    "question": "How many priority levels do binary arithmetic operators have besides power?",
+    "doc_id": "binary",
+    "evidence": "there are only two levels",
+    "span": [
+      238,
+      263
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "binary::c0"
+    ]
+  },
+  {
+    "qid": "q007",
+    "question": "Do the three bitwise operators share one precedence level?",
+    "doc_id": "bitwise",
+    "evidence": "Each of the three bitwise operations has a different priority level",
+    "span": [
+      52,
+      119
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "bitwise::c0"
+    ]
+  },
+  {
+    "qid": "q008",
+    "question": "What are code objects used for by the interpreter?",
+    "doc_id": "bltin-code-objects",
+    "evidence": "Code objects are used by the implementation",
+    "span": [
+      26,
+      69
+    ],
+    "department": "builtin-types",
+    "relevant_chunk_ids": [
+      "bltin-code-objects::c0"
+    ]
+  },
+  {
+    "qid": "q009",
+    "question": "How many ellipsis objects exist in Python?",
+    "doc_id": "bltin-ellipsis-object",
+    "evidence": "There is exactly one ellipsis object",
+    "span": [
+      131,
+      167
+    ],
+    "department": "builtin-types",
+    "relevant_chunk_ids": [
+      "bltin-ellipsis-object::c0"
+    ]
+  },
+  {
+    "qid": "q010",
+    "question": "Which object do functions without an explicit return value give back?",
+    "doc_id": "bltin-null-object",
+    "evidence": "This object is returned by functions that",
+    "span": [
+      32,
+      73
+    ],
+    "department": "builtin-types",
+    "relevant_chunk_ids": [
+      "bltin-null-object::c0"
+    ]
+  },
+  {
+    "qid": "q011",
+    "question": "How do you obtain the type of an object?",
+    "doc_id": "bltin-type-objects",
+    "evidence": "Type objects represent the various object types",
+    "span": [
+      26,
+      73
+    ],
+    "department": "builtin-types",
+    "relevant_chunk_ids": [
+      "bltin-type-objects::c0"
+    ]
+  },
+  {
+    "qid": "q012",
+    "question": "Which values count as false in boolean contexts?",
+    "doc_id": "booleans",
+    "evidence": "the following values are interpreted as false",
+    "span": [
+      273,
+      318
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "booleans::c0"
+    ]
+  },
+  {
+    "qid": "q013",
+    "question": "Which loops can a break statement appear in?",
+    "doc_id": "break",
+    "evidence": "It terminates the nearest enclosing loop",
+    "span": [
+      206,
+      246
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "break::c0"
+    ]
+  },
+  {
+    "qid": "q014",
+    "question": "How do I make an instance callable like a function?",
+    "doc_id": "callable-types",
+    "evidence": "object.__call__(self[, args...])",
+    "span": [
+      54,
+      86
+    ],
+    "department": "data-model",
+    "relevant_chunk_ids": [
+      "callable-types::c0"
+    ]
+  },
+  {
+    "qid": "q015",
+    "question": "What is a call expression?",
+    "doc_id": "calls",
+    "evidence": "A call calls a callable object",
+    "span": [
+      12,
+      42
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "calls::c0"
+    ]
+  },
+  {
+    "qid": "q016",
+    "question": "Is a class definition executed at runtime?",
+    "doc_id": "class",
+    "evidence": "A class definition is an executable statement.",
+    "span": [
+      268,
+      314
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "class::c0"
+    ]
+  },
+  {
+    "qid": "q017",
+    "question": "Is the priority of comparison operators the same as in C?",
+    "doc_id": "comparisons",
+    "evidence": "all comparison operations in Python have the same priority",
+    "span": [
+      34,
+      92
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "comparisons::c0"
+    ]
+  },
+  {
+    "qid": "q018",
+    "question": "What does a context manager establish for a with block?",
+    "doc_id": "context-managers",
+    "evidence": "is an object that defines the runtime context to be established",
+    "span": [
+      84,
+      147
+    ],
+    "department": "data-model",
+    "relevant_chunk_ids": [
+      "context-managers::c0"
+    ]
+  },
+  {
+    "qid": "q019",
+    "question": "What does continue do inside a loop?",
+    "doc_id": "continue",
+    "evidence": "It continues with the next cycle of the nearest enclosing loop",
+    "span": [
+      221,
+      283
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "continue::c0"
+    ]
+  },
+  {
+    "qid": "q020",
+    "question": "What happens when one numeric argument is complex?",
+    "doc_id": "conversions",
+    "evidence": "If either argument is a complex number, the other is converted to complex",
+    "span": [
+      252,
+      325
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "conversions::c0"
+    ]
+  },
+  {
+    "qid": "q021",
+    "question": "In what order are targets deleted by a del statement?",
+    "doc_id": "del",
+    "evidence": "recursively deletes each target, from left to right",
+    "span": [
+      242,
+      293
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "del::c0"
+    ]
+  },
+  {
+    "qid": "q022",
+    "question": "What is a dict display?",
+    "doc_id": "dict",
+    "evidence": "A dictionary display is a possibly empty series of dict items",
+    "span": [
+      40,
+      101
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "dict::c0"
+    ]
+  },
+  {
+    "qid": "q023",
+    "question": "When are free variables resolved - compile time or runtime?",
+    "doc_id": "dynamic-features",
+    "evidence": "Name resolution of free variables occurs at runtime, not at compile time",
+    "span": [
+      68,
+      140
+    ],
+    "department": "data-model",
+    "relevant_chunk_ids": [
+      "dynamic-features::c0"
+    ]
+  },
+  {
+    "qid": "q024",
+    "question": "How does an if statement choose which block to run?",
+    "doc_id": "if",
+    "evidence": "It selects exactly one of the suites by evaluating the expressions one by one",
+    "span": [
+      202,
+      279
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "if::c0"
+    ]
+  },
+  {
+    "qid": "q025",
+    "question": "What are exceptions for in Python?",
+    "doc_id": "exceptions",
+    "evidence": "Exceptions are a means of breaking out of the normal flow of control",
+    "span": [
+      22,
+      90
+    ],
+    "department": "data-model",
+    "relevant_chunk_ids": [
+      "exceptions::c0"
+    ]
+  },
+  {
+    "qid": "q026",
+    "question": "How are floating-point literals defined lexically?",
+    "doc_id": "floating",
+    "evidence": "Floating-point literals are described by the following lexical definitions",
+    "span": [
+      48,
+      122
+    ],
+    "department": "lexical",
+    "relevant_chunk_ids": [
+      "floating::c0"
+    ]
+  },
+  {
+    "qid": "q027",
+    "question": "What is the for statement used to do?",
+    "doc_id": "for",
+    "evidence": "is used to iterate over the elements of a sequence",
+    "span": [
+      60,
+      110
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "for::c0"
+    ]
+  },
+  {
+    "qid": "q028",
+    "question": "What does a function definition create?",
+    "doc_id": "function",
+    "evidence": "A function definition defines a user-defined function object",
+    "span": [
+      42,
+      102
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "function::c0"
+    ]
+  },
+  {
+    "qid": "q029",
+    "question": "What does the global statement do to listed identifiers?",
+    "doc_id": "global",
+    "evidence": "causes the listed identifiers to be interpreted as globals",
+    "span": [
+      123,
+      181
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "global::c0"
+    ]
+  },
+  {
+    "qid": "q030",
+    "question": "Which names are not imported by from module import star?",
+    "doc_id": "id-classes",
+    "evidence": "Not imported by",
+    "span": [
+      234,
+      249
+    ],
+    "department": "lexical",
+    "relevant_chunk_ids": [
+      "id-classes::c0"
+    ]
+  },
+  {
+    "qid": "q031",
+    "question": "Which Unicode standard underlies identifier syntax?",
+    "doc_id": "identifiers",
+    "evidence": "based on the Unicode standard annex UAX-31",
+    "span": [
+      183,
+      225
+    ],
+    "department": "lexical",
+    "relevant_chunk_ids": [
+      "identifiers::c0"
+    ]
+  },
+  {
+    "qid": "q032",
+    "question": "What does an imaginary literal evaluate to?",
+    "doc_id": "imaginary",
+    "evidence": "yields a complex number with a real part of 0.0",
+    "span": [
+      183,
+      230
+    ],
+    "department": "lexical",
+    "relevant_chunk_ids": [
+      "imaginary::c0"
+    ]
+  },
+  {
+    "qid": "q033",
+    "question": "Which operators test membership?",
+    "doc_id": "in",
+    "evidence": "test for membership.",
+    "span": [
+      86,
+      106
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "in::c0"
+    ]
+  },
+  {
+    "qid": "q034",
+    "question": "How are integer literals described?",
+    "doc_id": "integers",
+    "evidence": "Integer literals are described by the following lexical definitions",
+    "span": [
+      34,
+      101
+    ],
+    "department": "lexical",
+    "relevant_chunk_ids": [
+      "integers::c0"
+    ]
+  },
+  {
+    "qid": "q035",
+    "question": "What are lambda expressions for?",
+    "doc_id": "lambda",
+    "evidence": "are used to create anonymous functions",
+    "span": [
+      124,
+      162
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "lambda::c0"
+    ]
+  },
+  {
+    "qid": "q036",
+    "question": "What does a list display produce?",
+    "doc_id": "lists",
+    "evidence": "A list display yields a new list object",
+    "span": [
+      182,
+      221
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "lists::c0"
+    ]
+  },
+  {
+    "qid": "q037",
+    "question": "How are names related to objects?",
+    "doc_id": "naming",
+    "evidence": "refer to objects. Names are introduced by name binding operations.",
+    "span": [
+      80,
+      146
+    ],
+    "department": "data-model",
+    "relevant_chunk_ids": [
+      "naming::c0"
+    ]
+  },
+  {
+    "qid": "q038",
+    "question": "Which scopes does nonlocal refer to?",
+    "doc_id": "nonlocal",
+    "evidence": "its nonlocal scopes are the local scopes of the enclosing functions",
+    "span": [
+      215,
+      282
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "nonlocal::c0"
+    ]
+  },
+  {
+    "qid": "q039",
+    "question": "Are there literals for complex numbers?",
+    "doc_id": "numbers",
+    "evidence": "There are no complex literals",
+    "span": [
+      134,
+      163
+    ],
+    "department": "lexical",
+    "relevant_chunk_ids": [
+      "numbers::c0"
+    ]
+  },
+  {
+    "qid": "q040",
+    "question": "What should be done with numeric methods that a type does not support?",
+    "doc_id": "numeric-types",
+    "evidence": "should be left undefined",
+    "span": [
+      269,
+      293
+    ],
+    "department": "data-model",
+    "relevant_chunk_ids": [
+      "numeric-types::c0"
+    ]
+  },
+  {
+    "qid": "q041",
+    "question": "How is all data represented in a Python program?",
+    "doc_id": "objects",
+    "evidence": "All data in a Python program is represented by objects or by relations between objects.",
+    "span": [
+      97,
+      184
+    ],
+    "department": "data-model",
+    "relevant_chunk_ids": [
+      "objects::c0"
+    ]
+  },
+  {
+    "qid": "q042",
+    "question": "How are operators in the same precedence box grouped?",
+    "doc_id": "operator-summary",
+    "evidence": "Operators in the same box have the same precedence.",
+    "span": [
+      183,
+      234
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "operator-summary::c0"
+    ]
+  },
+  {
+    "qid": "q043",
+    "question": "What does the pass statement do?",
+    "doc_id": "pass",
+    "evidence": "is a null operation",
+    "span": [
+      70,
+      89
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "pass::c0"
+    ]
+  },
+  {
+    "qid": "q044",
+    "question": "How tightly does the power operator bind relative to unary operators?",
+    "doc_id": "power",
+    "evidence": "binds more tightly than unary operators on its left",
+    "span": [
+      57,
+      108
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "power::c0"
+    ]
+  },
+  {
+    "qid": "q045",
+    "question": "What does a bare raise do?",
+    "doc_id": "raise",
+    "evidence": "re-raises the exception that is currently being handled",
+    "span": [
+      139,
+      194
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "raise::c0"
+    ]
+  },
+  {
+    "qid": "q046",
+    "question": "What does return do to the current function call?",
+    "doc_id": "return",
+    "evidence": "leaves the current function call with the expression list",
+    "span": [
+      286,
+      343
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "return::c0"
+    ]
+  },
+  {
+    "qid": "q047",
+    "question": "Does the object class provide container methods?",
+    "doc_id": "sequence-types",
+    "evidence": "None of them are provided by the",
+    "span": [
+      121,
+      153
+    ],
+    "department": "data-model",
+    "relevant_chunk_ids": [
+      "sequence-types::c0"
+    ]
+  },
+  {
+    "qid": "q048",
+    "question": "How are bits shifted by the shifting operators?",
+    "doc_id": "shifting",
+    "evidence": "shift the first argument to the left or right by the number of bits",
+    "span": [
+      223,
+      290
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "shifting::c0"
+    ]
+  },
+  {
+    "qid": "q049",
+    "question": "What does a slicing select?",
+    "doc_id": "slicings",
+    "evidence": "A slicing selects a range of items in a sequence object",
+    "span": [
+      18,
+      73
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "slicings::c0"
+    ]
+  },
+  {
+    "qid": "q050",
+    "question": "Which attributes are added as read-only by the implementation?",
+    "doc_id": "specialattrs",
+    "evidence": "special read-only attributes",
+    "span": [
+      68,
+      96
+    ],
+    "department": "data-model",
+    "relevant_chunk_ids": [
+      "specialattrs::c0"
+    ]
+  },
+  {
+    "qid": "q051",
+    "question": "How are string literals described lexically?",
+    "doc_id": "strings",
+    "evidence": "String literals are described by the following lexical definitions",
+    "span": [
+      52,
+      118
+    ],
+    "department": "lexical",
+    "relevant_chunk_ids": [
+      "strings::c0"
+    ]
+  },
+  {
+    "qid": "q052",
+    "question": "What does subscripting a generic class return?",
+    "doc_id": "subscriptions",
+    "evidence": "will generally return a GenericAlias object",
+    "span": [
+      172,
+      215
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "subscriptions::c0"
+    ]
+  },
+  {
+    "qid": "q053",
+    "question": "When is an object considered true by default?",
+    "doc_id": "truth",
+    "evidence": "By default, an object is considered true unless its class defines either",
+    "span": [
+      169,
+      241
+    ],
+    "department": "builtin-types",
+    "relevant_chunk_ids": [
+      "truth::c0"
+    ]
+  },
+  {
+    "qid": "q054",
+    "question": "What does the try statement specify?",
+    "doc_id": "try",
+    "evidence": "specifies exception handlers and/or cleanup code",
+    "span": [
+      60,
+      108
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "try::c0"
+    ]
+  },
+  {
+    "qid": "q055",
+    "question": "What is the only operation on a function object?",
+    "doc_id": "typesfunctions",
+    "evidence": "The only operation on a function object is to call it",
+    "span": [
+      74,
+      127
+    ],
+    "department": "builtin-types",
+    "relevant_chunk_ids": [
+      "typesfunctions::c0"
+    ]
+  },
+  {
+    "qid": "q056",
+    "question": "What is a method in Python?",
+    "doc_id": "typesmethods",
+    "evidence": "Methods are functions that are called using the attribute notation.",
+    "span": [
+      16,
+      83
+    ],
+    "department": "builtin-types",
+    "relevant_chunk_ids": [
+      "typesmethods::c0"
+    ]
+  },
+  {
+    "qid": "q057",
+    "question": "What is the only special operation on a module?",
+    "doc_id": "typesmodules",
+    "evidence": "The only special operation on a module is attribute access",
+    "span": [
+      16,
+      74
+    ],
+    "department": "builtin-types",
+    "relevant_chunk_ids": [
+      "typesmodules::c0"
+    ]
+  },
+  {
+    "qid": "q058",
+    "question": "Which operations exist on mutable sequence types?",
+    "doc_id": "typesseq-mutable",
+    "evidence": "The operations in the following table are defined on mutable sequence types.",
+    "span": [
+      46,
+      122
+    ],
+    "department": "builtin-types",
+    "relevant_chunk_ids": [
+      "typesseq-mutable::c0"
+    ]
+  },
+  {
+    "qid": "q059",
+    "question": "What does unary minus yield?",
+    "doc_id": "unary",
+    "evidence": "yields the negation of its numeric argument",
+    "span": [
+      235,
+      278
+    ],
+    "department": "expressions",
+    "relevant_chunk_ids": [
+      "unary::c0"
+    ]
+  },
+  {
+    "qid": "q060",
+    "question": "When does a while loop stop repeating?",
+    "doc_id": "while",
+    "evidence": "repeated execution as long as an expression is true",
+    "span": [
+      78,
+      129
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "while::c0"
+    ]
+  },
+  {
+    "qid": "q061",
+    "question": "Why was the with statement introduced?",
+    "doc_id": "with",
+    "evidence": "encapsulated for convenient reuse",
+    "span": [
+      258,
+      291
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "with::c0"
+    ]
+  },
+  {
+    "qid": "q062",
+    "question": "Is a yield statement different from a yield expression?",
+    "doc_id": "yield",
+    "evidence": "semantically equivalent to a yield expression",
+    "span": [
+      99,
+      144
+    ],
+    "department": "statements",
+    "relevant_chunk_ids": [
+      "yield::c0"
+    ]
+  }
+]

@@ -1,0 +1,21 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  fast-tests:
+    runs-on: ubuntu-latest
+    env:
+      RAGLAB_EMBEDDER: tfidf   # tiny local fallback embedder: no model downloads
+      RAGLAB_FAST: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install (core deps only; no torch / OCR / unstructured)
+        run: uv sync --python 3.12
+      - name: Lint
+        run: uv run ruff check src tests
+      - name: Fast tests
+        run: uv run pytest -m "not slow" -q

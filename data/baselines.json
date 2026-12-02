@@ -1,0 +1,16 @@
+{
+  "tfidf-svd-128": {
+    "config": {
+      "chunk_size": 800,
+      "overlap": 100,
+      "mode": "dense"
+    },
+    "metrics": {
+      "recall@1": 0.4286,
+      "recall@3": 0.7143,
+      "recall@5": 0.7937,
+      "recall@10": 0.9048,
+      "mrr": 0.5794
+    }
+  }
+}
