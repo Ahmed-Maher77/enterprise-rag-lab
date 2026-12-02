@@ -6,6 +6,10 @@
   and library help topics that ships inside the standard library. © Python Software Foundation,
   distributed under the PSF licence. Nothing is downloaded; the corpus is loaded in code by
   `raglab.corpus.load_corpus()`.
+- **Pinned snapshot:** the topics text changes between CPython patch releases (3.12.3 and
+  3.12.13 differ), which made labels and baselines depend on the local Python version. The
+  corpus is therefore read from `data/pydoc_topics_cpython-3.12.13.json.gz`, a snapshot of
+  CPython 3.12.13's `pydoc_data.topics`, so every machine indexes the same text.
 - **Size:** 78 topic documents (`else` is dropped: it is an alias with text identical to `if`),
   ~0.5 M characters. Each document gets metadata: `doc_id`, `department` (statements,
   expressions, lexical, data-model, builtin-types, tools — assigned by a static map in
