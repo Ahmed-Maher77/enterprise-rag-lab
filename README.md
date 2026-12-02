@@ -1,85 +1,232 @@
 # enterprise-rag-lab
 
-An executable Python lab for document parsing, retrieval evaluation, retrieval optimization, FAISS tuning, and knowledge-base governance. Reports and plots are written to `reports/`; every report states the embedder (or stub model) that produced it. The checked-in retrieval, optimization, FAISS and governance reports were generated with the real local embedder `all-MiniLM-L6-v2` (sentence-transformers, CPU): `RAGLAB_EMBEDDER=minilm uv run python -m raglab.run_all`. TF-IDF+SVD (`tfidf-svd-128`) is kept only as the CI / offline fallback (`RAGLAB_FAST=1 RAGLAB_EMBEDDER=tfidf`). Generation is a deterministic stub (no LLM was run): `reports/ragas-stub.md` and `reports/recall_uplift-stub.md` (HyDE / multi-query) are labeled stubs and do not measure real model quality. LlamaParse and Cohere adapters require credentials and are not exercised here.
+[![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![CI](https://github.com/Ahmed-Maher77/enterprise-rag-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/Ahmed-Maher77/enterprise-rag-lab/actions/workflows/tests.yml)
+
+An end-to-end, reproducible Python engineering lab for **enterprise Retrieval-Augmented Generation (RAG)**: multi-format document parsing, layout-aware chunking, dense/BM25/hybrid retrieval evaluation, retrieval optimization (RRF, tuned fusion, cross-encoder re-ranking, parent-child chunking, contextual compression), FAISS ANN index tuning up to 200k vectors, multi-tenant knowledge-base governance, and an interactive Gradio results and search dashboard.
+
+Checked-in retrieval, optimization, FAISS, and governance reports were generated using the local **`all-MiniLM-L6-v2`** embedder (384-d, CPU) and **`ms-marco-MiniLM-L-6-v2`** cross-encoder reranker via `RAGLAB_EMBEDDER=minilm uv run python -m raglab.run_all`.
+
+---
+
+## Dashboard Preview
+
+| Overview & Model Provenance | Interactive Hybrid Search |
+|---|---|
+| ![Dashboard Overview](docs/images/dashboard-overview.png) | ![Dashboard Search](docs/images/dashboard-search.png) |
+
+---
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A[Source documents] --> B[Parsing adapters]
-    B --> C[Layout-aware chunks + metadata]
-    C --> D[Embedder interface]
-    C --> E[BM25]
-    D --> F[Dense index]
-    E --> G[Hybrid fusion / RRF]
+    A["Source Documents (PDF, DOCX, HTML, pydoc_data.topics)"] --> B["Parsing Adapters (PyMuPDF, pdfplumber, Unstructured, RapidOCR, python-docx, BS4)"]
+    B --> C["Chunking & Layout Preservation (Fixed, Overlap, Parent-Child, Tables)"]
+    C --> D["Embedder Interface (all-MiniLM-L6-v2 / TF-IDF+SVD fallback)"]
+    C --> E["BM25 Index (rank-bm25)"]
+    D --> F["Dense / FAISS Index (Flat, HNSW, IVF, PQ, SQ)"]
+    E --> G["Hybrid Fusion (Weighted Sum / RRF)"]
     F --> G
-    G --> H[Optional reranker]
-    H --> I[ACL and tenant-filtered results]
-    I --> J[Stub or configured generation]
-    I --> K[JSONL audit]
-    L[Ground truth + labeled queries] --> M[Experiments and metrics]
+    G --> H["Cross-Encoder Reranker (ms-marco-MiniLM-L-6-v2)"]
+    H --> I["Governance Prefilters (Tenant, Clearance, Group ACL)"]
+    I --> J["JSONL Audit Log"]
+    L["Ground Truth & 63 Labeled Queries"] --> M["Experiment Runners"]
     F --> M
     G --> M
-    M --> N[CSV, Markdown, PNG reports]
+    M --> N["Reports (Markdown, CSV, PNG)"]
+    N --> O["Gradio Dashboard (Overview, Reports & Live Search)"]
+    H --> O
 ```
 
-## Measured snapshots
+---
 
-Values below are copied from generated reports; regenerate them with the command above.
+## Features by Area
 
-**Parser comparison** (`reports/parser_comparison.md`; generated corpus):
+- **Document Parsing & Layout-Aware Chunking (`src/raglab/parsing/`)**
+  - Benchmarks PyMuPDF, pdfplumber, Unstructured, RapidOCR, python-docx, and BeautifulSoup on a generated multi-format corpus (multi-column PDF, table-heavy PDF, scanned image PDF, DOCX, HTML) with per-file ground truth.
+  - Measures text coverage, table cell accuracy, reading-order errors, missing paragraphs, and runtime; derives an automated routing matrix (`reports/parser_strategy_matrix.md`) and preserves table boundaries (`src/raglab/parsing/layout_chunking.py`).
+- **Core RAG Retrieval & Chunking Grid (`src/raglab/retrieval.py`, `src/raglab/exp_rag.py`)**
+  - Evaluates Dense, BM25, weighted Hybrid (`alpha=0.5`), Reciprocal Rank Fusion (RRF), metadata-filtered search, and two-stage Hybrid + Cross-Encoder re-ranking over 63 hand-labeled questions on CPython 3.12 `pydoc_data.topics` (78 documents).
+  - Sweeps chunk sizes (`400`, `800`, `1200`) and overlaps (`0`, `100`) with dynamic span-based relevance relabeling (`src/raglab/pipeline.py`).
+- **Retrieval Optimization (`src/raglab/exp_optimize.py`, `src/raglab/chunking.py`)**
+  - Dev/held-out split (`32` dev / `31` held-out) tuning for fusion `alpha` and weighted RRF, cross-encoder re-ranking of top-30 candidates, parent-child chunking (`400 -> 1600` chars), and extractive sentence-level contextual compression.
+- **FAISS ANN Index Tuning (`src/raglab/exp_faiss.py`)**
+  - Sweeps HNSW (`M`, `efConstruction`, `efSearch`), IVF (`nlist`, `nprobe`), and PQ/SQ quantization across recall@10 vs exact, p95 single-query latency, serialized memory, and build time on both the real corpus (`1,992` x `384`) and a `200,000` x `96` synthetic clustered dataset.
+- **Knowledge-Base Governance (`src/raglab/governance.py`, `src/raglab/exp_governance.py`)**
+  - SHA-256 content-hash diffing for incremental re-ingest, document versioning, per-tenant namespace isolation, query-time clearance/group ACL pre-filtering (enforced before ranking), freshness tracking, and JSONL search audit logging.
+- **Interactive Gradio Dashboard (`src/raglab/dashboard.py`)**
+  - Multi-tab Gradio UI (`Overview`, `Retrieval`, `Optimization`, `FAISS`, `Parsing`, `Governance`, `Search`) reading all tables, Markdown reports, and plots directly from `reports/`, plus lazy in-memory hybrid search with department filtering and optional cross-encoder re-ranking.
 
-| Document | Parser | Text coverage | Table cell accuracy | Reading-order errors |
-|---|---|---:|---:|---:|
-| Multi-column PDF | PyMuPDF | 1.0000 | n/a | 0 |
-| Multi-column PDF | pdfplumber | 1.0000 | n/a | 6 |
-| Table PDF | PyMuPDF | 1.0000 | 1.0000 | 0 |
-| Table PDF | Unstructured | 1.0000 | 0.0000 | 0 |
-| Scanned PDF | RapidOCR | 0.6923 | n/a | 0 |
-| DOCX / HTML | Native parser | 1.0000 | 1.0000 | 0 |
+---
 
-**RAG retrieval** (`reports/rag_eval.md`; embedder all-MiniLM-L6-v2, 63 labeled questions):
-
-| Method | Recall@1 | Recall@5 | Recall@10 | MRR |
-|---|---:|---:|---:|---:|
-| Dense | 0.6032 | 0.9206 | 0.9524 | 0.7310 |
-| BM25 | 0.5397 | 0.7937 | 0.8571 | 0.6522 |
-| Hybrid, alpha=0.5 | 0.6825 | 0.9206 | 0.9524 | 0.7976 |
-| Hybrid RRF | 0.6032 | 0.9524 | 0.9683 | 0.7523 |
-| Hybrid + oracle department filter | 0.8730 | 0.9841 | 0.9841 | 0.9185 |
-| Hybrid top-30 + cross-encoder (ms-marco-MiniLM-L-6-v2) | 0.7937 | 1.0000 | 1.0000 | 0.8767 |
-
-**FAISS HNSW baseline** (`reports/faiss_tuning.md`; M=16, efConstruction=100, efSearch=64; recall@10 vs exact, p95 single-query, 1 thread):
-
-| Dataset | Vectors | Recall@10 | p95 latency (ms) |
-|---|---:|---:|---:|
-| Real corpus (all-MiniLM-L6-v2, 384-d) | 1,992 | 0.9972 | 0.4719 |
-| Synthetic clustered vectors (96-d) | 200,000 | 0.9970 | 0.7134 |
-
-**Governance** (`reports/governance_quality.md`; embedder all-MiniLM-L6-v2):
-
-| Metric | Measured value |
-|---|---:|
-| Freshness before changed-document re-ingest | 0.8846 |
-| Freshness after re-ingest | 0.9359 |
-| Document coverage | 1.0000 |
-| Chunks embedded on incremental update | 5 |
-
-For the complete measured tables, CSVs, and recall-vs-latency plots, see [`reports/`](reports/). The RAGAS report and the HyDE / multi-query uplift report use a deterministic stub (no LLM; the only local LLM, llama3.2 on CPU, was too slow to run), so they do not measure real generation or query-rewrite quality.
-
-## Corpus and evaluation notes
-
-The retrieval corpus is CPython 3.12 `pydoc_data.topics`; source details, query labeling, and limitations are in [docs/corpus.md](docs/corpus.md). Parsing examples and truth data are generated in code into `data/parse_corpus/`. Retrieval labels anchor a hand-written question to an evidence span; chunk relevance is recomputed for each grid configuration. Stored regression baselines for both embedders are in `data/baselines.json`; the MiniLM test skips cleanly when the model is not available.
-
-See the [KB governance runbook](docs/kb-governance-runbook.md) for versioning, hash-diff ingestion, tenant/access filters, audit logging, and operational limitations. A part-by-part implementation and evidence map is in [docs/skills-evidence.md](docs/skills-evidence.md).
-
-## Development
+## Quick Start
 
 ```sh
+# 1. Install core dependencies (Python 3.12, fast CI/offline mode)
 uv sync --python 3.12
-uv run pytest -q
+
+# 2. Optional: install full local ML, OCR, Unstructured, and RAGAS dependencies
+uv sync --python 3.12 --extra full
+
+# 3. Launch the Gradio results & search dashboard (http://127.0.0.1:7860)
+uv run python -m raglab.dashboard
+
+# 4. Run the test suite and linter
 uv run ruff check src tests
-uv run python -m raglab.run_all
+uv run pytest -q
+
+# 5. Regenerate all reports with all-MiniLM-L6-v2 (CPU-intensive) or TF-IDF fallback
+RAGLAB_EMBEDDER=minilm uv run python -m raglab.run_all
+RAGLAB_FAST=1 RAGLAB_EMBEDDER=tfidf uv run python -m raglab.run_all
 ```
 
-CI runs lint and the fast test set with the TF-IDF fallback. `RAGLAB_EMBEDDER=minilm` uses the local sentence-transformers model; `auto` (default) tries MiniLM and falls back to TF-IDF. `RAGLAB_FAST=1` uses a reduced 20,000-vector FAISS synthetic sweep; the default sweep uses 200,000 synthetic vectors. Index and vector files are never committed.
+> On PowerShell, set environment variables with `$env:RAGLAB_EMBEDDER='minilm'` before invoking `uv run`.
+
+---
+
+## Measured Results
+
+All numbers below are copied verbatim from the generated reports in [`reports/`](reports/).
+
+### 1. Document Parsing (`reports/parser_comparison.md`)
+
+| doc_type | file | parser | status | text_coverage | table_cell_acc | order_errors | paras_missing | seconds | composite |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|
+| PDF multi-column | multicolumn.pdf | pymupdf | ok | 1.0000 | n/a | 0 | 0 | 1.7670 | 1.0000 |
+| PDF multi-column | multicolumn.pdf | pdfplumber | ok | 1.0000 | n/a | 6 | 0 | 0.6490 | 0.5714 |
+| PDF multi-column | multicolumn.pdf | unstructured | ok | 1.0000 | n/a | 6 | 0 | 36.2300 | 0.5714 |
+| PDF multi-column | multicolumn.pdf | ocr-rapidocr | ok | 0.5283 | n/a | 2 | 4 | 15.6760 | 0.3356 |
+| PDF with tables | tables.pdf | pymupdf | ok | 1.0000 | 1.0000 | 0 | 0 | 1.1900 | 1.0000 |
+| PDF with tables | tables.pdf | pdfplumber | ok | 1.0000 | 1.0000 | 0 | 0 | 0.1250 | 1.0000 |
+| PDF with tables | tables.pdf | unstructured | ok | 1.0000 | 0.0000 | 0 | 0 | 0.4530 | 0.6667 |
+| PDF with tables | tables.pdf | ocr-rapidocr | ok | 0.7547 | 0.0000 | 0 | 1 | 13.3270 | 0.4182 |
+| Scanned (image) PDF | scanned.pdf | pymupdf | ok | 0.0000 | n/a | 0 | 3 | 0.6530 | 0.1250 |
+| Scanned (image) PDF | scanned.pdf | pdfplumber | ok | 0.0000 | n/a | 0 | 3 | 0.0150 | 0.1250 |
+| Scanned (image) PDF | scanned.pdf | unstructured | ok | 0.0000 | n/a | 0 | 3 | 0.0320 | 0.1250 |
+| Scanned (image) PDF | scanned.pdf | ocr-rapidocr | ok | 0.6923 | n/a | 0 | 1 | 10.3100 | 0.5961 |
+| DOCX | memo.docx | unstructured | ok | 1.0000 | 1.0000 | 0 | 0 | 0.3190 | 1.0000 |
+| DOCX | memo.docx | python-docx (native) | ok | 1.0000 | 1.0000 | 0 | 0 | 0.1000 | 1.0000 |
+| HTML | notes.html | unstructured | ok | 1.0000 | 1.0000 | 0 | 0 | 1.6450 | 1.0000 |
+| HTML | notes.html | bs4 (native html) | ok | 1.0000 | 1.0000 | 0 | 0 | 0.0040 | 1.0000 |
+
+### 2. RAG Retrieval Evaluation (`reports/rag_eval.md`)
+
+Embedder: **`all-MiniLM-L6-v2`** (dim 384) | Corpus: `710` chunks (`800` chars / `100` overlap) from `78` documents | `63` labeled queries (`32` dev / `31` held-out).
+
+| method | recall@1 | recall@3 | recall@5 | recall@10 | mrr | ms/query |
+|---|---:|---:|---:|---:|---:|---:|
+| dense | 0.6032 | 0.8730 | 0.9206 | 0.9524 | 0.7310 | 107.7374 |
+| bm25 | 0.5397 | 0.7619 | 0.7937 | 0.8571 | 0.6522 | 2.2148 |
+| hybrid (alpha=0.5) | 0.6825 | 0.9048 | 0.9206 | 0.9524 | 0.7976 | 2.6281 |
+| hybrid RRF | 0.6032 | 0.8889 | 0.9524 | 0.9683 | 0.7523 | 3.4593 |
+| dense + dept filter | 0.7460 | 0.9365 | 0.9683 | 0.9683 | 0.8352 | 1.6110 |
+| hybrid + dept filter | 0.8730 | 0.9683 | 0.9841 | 0.9841 | 0.9185 | 4.8973 |
+| hybrid top30 -> rerank (ms-marco-MiniLM-L-6-v2) | 0.7937 | 0.9365 | 1.0000 | 1.0000 | 0.8767 | 5644.6826 |
+
+> Best hybrid config across the chunk size / overlap grid (`reports/rag_grid_search.csv`): `chunk_size=800`, `overlap=0` (`hybrid_recall@5=0.9365`, `hybrid_mrr=0.8065`).
+
+### 3. Retrieval Optimization Uplift (`reports/recall_uplift.md`)
+
+Embedder: **`all-MiniLM-L6-v2`**; reranker: **`ms-marco-MiniLM-L-6-v2`** (`all 63 queries`, weights tuned on `32` dev queries).
+
+| technique | recall@1 | recall@5 | recall@10 | mrr | Δ recall@5 vs baseline | Δ mrr vs baseline |
+|---|---:|---:|---:|---:|---:|---:|
+| baseline: dense | 0.6032 | 0.9206 | 0.9524 | 0.7310 | 0.0000 | 0.0000 |
+| RRF fusion (dense+BM25, k=60) | 0.6032 | 0.9524 | 0.9683 | 0.7523 | 0.0317 | 0.0213 |
+| weighted fusion (alpha=0.7, tuned on dev) | 0.7143 | 0.9683 | 0.9683 | 0.8220 | 0.0476 | 0.0910 |
+| weighted RRF (w=2:1, k=60, tuned on dev) | 0.5873 | 0.9683 | 0.9841 | 0.7591 | 0.0476 | 0.0281 |
+| re-rank top30 (ms-marco-MiniLM-L-6-v2) | 0.7937 | 1.0000 | 1.0000 | 0.8767 | 0.0794 | 0.1457 |
+
+- **Parent-child chunking (`400 -> 1600`, hybrid):** `recall@5=0.9683`, `mrr=0.7800` vs flat `1600`-char hybrid (`recall@5=0.9365`, `mrr=0.7692`).
+- **Extractive contextual compression (top-5 hybrid, 2 sentences/chunk):** `0.9374` evidence token retention at `0.3547` compressed/raw character ratio.
+
+### 4. FAISS ANN Index Tuning (`reports/faiss_tuning.md`)
+
+| Dataset | family | params | recall@10 | p95_ms | memory_MB |
+|---|---|---|---:|---:|---:|
+| Real corpus (`all-MiniLM-L6-v2`, `1992` x `384`) | Flat (exact) | - | 1.0000 | 0.9156 | 3.0598 |
+| Real corpus (`all-MiniLM-L6-v2`, `1992` x `384`) | HNSW (baseline) | M=16 efC=100 efS=64 | 0.9972 | 0.4719 | 3.3466 |
+| Synthetic (`200000` x `96`) | Flat (exact) | - | 1.0000 | 33.5191 | 76.8000 |
+| Synthetic (`200000` x `96`) | HNSW (baseline) | M=16 efC=100 efS=64 | 0.9970 | 0.7134 | 105.6593 |
+| Synthetic (`200000` x `96`, cheapest >= 0.95) | HNSW | M=16 efC=200 efS=32 | 0.9750 | 0.3405 | 105.6593 |
+| Synthetic (`200000` x `96`, cheapest >= 0.95) | IVFFlat | nlist=1024 nprobe=4 | 0.9980 | 0.2107 | 78.8015 |
+
+### 5. KB Governance (`reports/governance_quality.md`)
+
+Embedder: **`all-MiniLM-L6-v2`** across `78` docs split over `tenant-a` and `tenant-b` (3 edited, 1 deleted, 1 added).
+
+| metric | value |
+|---|---:|
+| freshness rate before re-ingest | 0.8846 |
+| freshness rate after hash-diff re-ingest | 0.9359 |
+| document coverage (indexed docs / source docs) | 1.0000 |
+| chunks embedded, full ingest | 710 |
+| chunks embedded, incremental re-ingest | 5 |
+| chunks embedded, repeat (idempotent) | 0 |
+| seconds full ingest | 93.5341 |
+| seconds incremental ingest | 0.7665 |
+
+---
+
+## What's Real vs Stubbed
+
+- **Real & measured locally:** Document parsers (`pymupdf`, `pdfplumber`, `unstructured`, `rapidocr-onnxruntime`, `python-docx`, `beautifulsoup4`), `all-MiniLM-L6-v2` embeddings, `BM25Okapi`, `ms-marco-MiniLM-L-6-v2` cross-encoder re-ranking, `faiss-cpu` index sweeps, tenant/ACL/hash-diff governance, and the interactive Gradio dashboard.
+- **Deterministic stubs (no local LLM):** `reports/ragas-stub.md` and `reports/recall_uplift-stub.md` (HyDE and multi-query paraphrasing) use rule-based stubs in [`src/raglab/stubs.py`](src/raglab/stubs.py) because no usable local LLM is available (only `llama3.2` on CPU, which was too slow to run). Only non-LLM RAGAS metrics ran (`non_llm_context_precision_with_reference`, `non_llm_context_recall`, `non_llm_string_similarity`); LLM-judged RAGAS metrics and real LLM query rewrites were not run.
+- **Guidance only / unconfigured adapters:** DiskANN is documented in [`reports/faiss_tuning.md`](reports/faiss_tuning.md) as architectural guidance only (not benchmarked; FAISS does not ship DiskANN). [`LlamaParseAdapter`](src/raglab/parsing/parsers.py) (`LLAMA_CLOUD_API_KEY`) and [`CohereReranker`](src/raglab/retrieval.py) (`COHERE_API_KEY`) are implemented as adapters and not exercised without API keys.
+- **CI fallback embedder:** `tfidf-svd-128` (`TfidfSvdEmbedder`) exists for fast offline CI tests (`RAGLAB_EMBEDDER=tfidf`) so CI does not need model downloads.
+
+---
+
+## Project Structure
+
+```text
+enterprise-rag-lab/
+├── .github/workflows/tests.yml   # Fast CI lint + pytest workflow
+├── data/
+│   ├── baselines.json            # Stored recall regression baselines
+│   ├── queries.json              # 63 labeled evaluation queries
+│   └── parse_corpus/             # Generated multi-format documents + truth JSON
+├── docs/
+│   ├── corpus.md                 # Corpus provenance & labeling protocol
+│   ├── kb-governance-runbook.md  # Governance, ACL, audit & migration runbook
+│   ├── skills-evidence.md        # Implementation & verification map
+│   └── images/                   # Dashboard screenshots
+├── reports/                      # Generated MD/CSV/PNG experiment reports
+├── src/raglab/
+│   ├── parsing/                  # Multi-format docgen, parsers, metrics & layout chunking
+│   ├── chunking.py               # Fixed-size & parent-child chunkers
+│   ├── config.py                 # Paths, JSON & markdown table helpers
+│   ├── corpus.py                 # CPython 3.12 pydoc_data.topics loader
+│   ├── dashboard.py              # Gradio results dashboard & interactive Search
+│   ├── embedders.py              # all-MiniLM-L6-v2 & TF-IDF+SVD fallback
+│   ├── exp_faiss.py              # FAISS HNSW/IVF/PQ/SQ benchmark sweeps
+│   ├── exp_governance.py         # Multi-tenant governance & freshness experiment
+│   ├── exp_optimize.py           # Uplift, parent-child & compression experiments
+│   ├── exp_rag.py                # Retrieval methods & chunking grid experiment
+│   ├── exp_ragas.py              # Non-LLM RAGAS evaluation plumbing (stub generator)
+│   ├── governance.py             # Hash-diff ingest, ACL prefilters & JSONL audit
+│   ├── metrics.py                # Recall@k and MRR evaluators
+│   ├── pipeline.py               # Shared index build & query relabeling helpers
+│   ├── queries.py                # 63 hand-written question/evidence specs
+│   ├── retrieval.py              # Hybrid dense+BM25 Index & rerankers
+│   ├── run_all.py                # End-to-end report generator CLI
+│   └── stubs.py                  # Deterministic stub LLM & banner
+└── tests/                        # Unit, integration, regression & dashboard tests
+```
+
+---
+
+## Documentation & Runbooks
+
+- [Skills Evidence Map](docs/skills-evidence.md) — implementation and verification trace across all modules
+- [KB Governance Runbook](docs/kb-governance-runbook.md) — metadata contracts, hash-diff refresh, ACL enforcement, audit logs, and incident playbooks
+- [Corpus & Labeling Notes](docs/corpus.md) — `pydoc_data.topics` source details, span-overlap labeling, and evaluation caveats
+- [Generated Reports](reports/) — full Markdown, CSV, and PNG outputs
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).

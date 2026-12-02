@@ -1,6 +1,6 @@
 # Skills evidence map
 
-Commands used to generate the checked-in reports: retrieval (S14), optimization (S16, no-LLM techniques), FAISS (S17) and governance (S18) reports were generated with the real local embedder `all-MiniLM-L6-v2` (`RAGLAB_EMBEDDER=minilm`, default non-fast settings; FAISS synthetic sweep = 200,000 vectors). Parsing reports (S15) do not use an embedder. TF-IDF (`tfidf-svd-128`) is only the CI / offline fallback. No LLM was run: `reports/ragas-stub.md` and `reports/recall_uplift-stub.md` are deterministic-stub outputs that start with the stub banner. Test proof: `uv run pytest -q` -> **28 passed, 0 skipped** (the MiniLM regression test runs locally; it skips when the model or its baseline is unavailable); `uv run ruff check src tests` -> **All checks passed**. LlamaParse and Cohere integrations were not exercised (no credentials).
+Commands used to generate the checked-in reports: retrieval (S14), optimization (S16, no-LLM techniques), FAISS (S17) and governance (S18) reports were generated with the real local embedder `all-MiniLM-L6-v2` (`RAGLAB_EMBEDDER=minilm`, default non-fast settings; FAISS synthetic sweep = 200,000 vectors). Parsing reports (S15) do not use an embedder. TF-IDF (`tfidf-svd-128`) is only the CI / offline fallback. No LLM was run: `reports/ragas-stub.md` and `reports/recall_uplift-stub.md` are deterministic-stub outputs that start with the stub banner. Test proof: `uv run pytest -q` -> **32 passed, 0 skipped** (the MiniLM regression and search tests run locally; they skip when the model or its baseline is unavailable); `uv run ruff check src tests` -> **All checks passed**. LlamaParse and Cohere integrations were not exercised (no credentials).
 
 | Part | Status | Implementation, tests, commands, and reports |
 |---|---|---|
@@ -18,12 +18,14 @@ Commands used to generate the checked-in reports: retrieval (S14), optimization 
 | S18-P1 | Covered | Content hash, version, last-modified metadata, hash-diff and changed-only re-ingest in `src/raglab/governance.py`; `tests/test_governance.py`; `reports/governance_quality.md`; runbook `docs/kb-governance-runbook.md`. |
 | S18-P2 | Covered | Tenant namespaces, query-time tenant/access/group prefilters, audit JSONL in `src/raglab/governance.py`; denial tests in `tests/test_governance.py`; sample `reports/audit_log_sample.jsonl`; quality report `reports/governance_quality.md`. |
 | S18-P3 | Covered | Freshness, precision, coverage report in `src/raglab/exp_governance.py`, `reports/governance_quality.md`; operational procedures and limitations in `docs/kb-governance-runbook.md`. |
+| — | Covered | Interactive Gradio results dashboard and live hybrid/reranked corpus search in `src/raglab/dashboard.py`; `tests/test_dashboard.py`; `uv run python -m raglab.dashboard`; screenshots in `docs/images/dashboard-overview.png` and `docs/images/dashboard-search.png`. |
 
 ## Reproduction
 
 ```sh
 uv run ruff check src tests
 uv run pytest -q
+uv run python -m raglab.dashboard
 RAGLAB_EMBEDDER=minilm uv run python -m raglab.run_all          # real embedder, full sweeps (slow)
 RAGLAB_FAST=1 RAGLAB_EMBEDDER=tfidf uv run python -m raglab.run_all  # CI-size fallback
 ```

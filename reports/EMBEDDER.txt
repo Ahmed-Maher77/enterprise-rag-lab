@@ -1,1 +1,1 @@
-tfidf-svd-128
+all-MiniLM-L6-v2
