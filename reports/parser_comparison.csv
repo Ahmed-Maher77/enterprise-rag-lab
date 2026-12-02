@@ -1,0 +1,17 @@
+doc_type,file,parser,status,text_coverage,table_cell_acc,order_errors,paras_missing,seconds
+PDF multi-column,multicolumn.pdf,pymupdf,ok,1.0,n/a,0,0,1.767
+PDF multi-column,multicolumn.pdf,pdfplumber,ok,1.0,n/a,6,0,0.649
+PDF multi-column,multicolumn.pdf,unstructured,ok,1.0,n/a,6,0,36.23
+PDF multi-column,multicolumn.pdf,ocr-rapidocr,ok,0.5283,n/a,2,4,15.676
+PDF with tables,tables.pdf,pymupdf,ok,1.0,1.0,0,0,1.19
+PDF with tables,tables.pdf,pdfplumber,ok,1.0,1.0,0,0,0.125
+PDF with tables,tables.pdf,unstructured,ok,1.0,0.0,0,0,0.453
+PDF with tables,tables.pdf,ocr-rapidocr,ok,0.7547,0.0,0,1,13.327
+Scanned (image) PDF,scanned.pdf,pymupdf,ok,0.0,n/a,0,3,0.653
+Scanned (image) PDF,scanned.pdf,pdfplumber,ok,0.0,n/a,0,3,0.015
+Scanned (image) PDF,scanned.pdf,unstructured,ok,0.0,n/a,0,3,0.032
+Scanned (image) PDF,scanned.pdf,ocr-rapidocr,ok,0.6923,n/a,0,1,10.31
+DOCX,memo.docx,unstructured,ok,1.0,1.0,0,0,0.319
+DOCX,memo.docx,python-docx (native),ok,1.0,1.0,0,0,0.1
+HTML,notes.html,unstructured,ok,1.0,1.0,0,0,1.645
+HTML,notes.html,bs4 (native html),ok,1.0,1.0,0,0,0.004
